@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>臺灣景點抽卡與收集系統（遊戲王 5:7 卡面整合版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #f7f3eb;
+      --bg-card: #fffdf9;
+      --ink-main: #1f2933;
+      --ink-muted: #5c6773;
+      --accent-jade: #1e6f5c;
+      --accent-gold: #c48b28;
+      --accent-crimson: #b83b2a;
+      --border-soft: #e4dccb;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-main);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(196, 139, 40, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(30, 111, 92, 0.08) 0%, transparent 45%),
+        linear-gradient(to bottom, rgba(255,253,249,0.7), rgba(247,243,235,0.95));
+      min-height: 100vh;
+    }
+
+    .font-serif-tc {
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    /* UI badge helpers */
+    .rarity-badge-N {
+      background-color: #616e7c;
+      color: #ffffff;
+    }
+    .rarity-badge-R {
+      background: linear-gradient(135deg, #1e6f5c, #2f9e89);
+      color: #ffffff;
+    }
+    .rarity-badge-SR {
+      background: linear-gradient(135deg, #6d28d9, #d97706);
+      color: #ffffff;
+    }
+    .rarity-badge-UR {
+      background: linear-gradient(135deg, #b91c1c, #d97706, #f59e0b);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    }
+
+    @keyframes cardPopIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-card-in {
+      animation: cardPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes pageTurn {
+      0% { opacity: 0.35; transform: rotateY(-12deg) scale(0.985); }
+      100% { opacity: 1; transform: rotateY(0deg) scale(1); }
+    }
+    .album-page-turn {
+      animation: pageTurn 0.36s ease-out;
+      transform-origin: left center;
+    }
+
+    /* ================= 遊戲王風格 5:7 卡牌設計（整合自 card-design-preview.html） ================= */
+    .ygo-card-scene {
+      width: 280px;
+      height: 392px;
+      min-width: 280px;
+      max-width: 280px;
+      min-height: 392px;
+      max-height: 392px;
+      perspective: 1400px;
+      perspective-origin: 50% 50%;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .ygo-card-scene.is-flipped .ygo-card-3d {
+      transform: rotateY(180deg);
+    }
+    .ygo-card-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-origin: 50% 50%;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .ygo-card-face {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: 50% 50%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.55);
+    }
+    .ygo-card-front {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 6px solid #2b2623;
+      background: var(--frame-bg, linear-gradient(145deg, #c29b61 0%, #8f6b32 100%));
+      position: relative;
+      font-family: "Noto Serif TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .ygo-card-front::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 0);
+      background-size: 6px 6px;
+      pointer-events: none;
+      opacity: 0.35;
+      z-index: 1;
+    }
+
+    /* 7 大分類卡框主色與印章圓章專屬 7 色 */
+    .cat-歷史古蹟 {
+      --frame-bg: linear-gradient(145deg, #b86b43 0%, #7c361d 100%);
+      --seal-bg: radial-gradient(circle at 30% 30%, #dc2626, #7f1d1d);
+      --seal-border: #fca5a5;
+    }
+    .cat-自然景觀 {
+      --frame-bg: linear-gradient(145deg, #4d8b74 0%, #235347 100%);
+      --seal-bg: radial-gradient(circle at 30% 30%, #10b981, #064e3b);
+      --seal-border: #a7f3d0;
+    }
+    .cat-文創景點 {
+      --frame-bg: linear-gradient(145deg, #8b689c 0%, #4c335e 100%);
+      --seal-bg: radial-gradient(circle at 30% 30%, #a855f7, #4c1d95);
+      --seal-border: #e9d5ff;
+    }
+    .cat-博物展館 {
+      --frame-bg: linear-gradient(145deg, #56799e 0%, #253d5b 100%);
+      --seal-bg: radial-gradient(circle at 30% 30%, #2563eb, #1e3a8a);
+      --seal-border: #bfdbfe;
+    }
+    .cat-公眾場域 {
+      --frame-bg: linear-gradient(145deg, #648899 0%, #2c4754 100%);
+      --seal-bg: radial-gradient(circle at 30% 30%, #0284c7, #0c4a6e);
+      --seal-border: #bae6fd;
+    }
+    .cat-老街市集 {
+      --frame-bg: linear-gradient(145deg, #c98638 0%, #854614 100%);
+      --seal-bg: radial-gradient(circle at 30% 30%, #ea580c, #7c2d12);
+      --seal-border: #fed7aa;
+    }
+    .cat-宗廟建築 {
+      --frame-bg: linear-gradient(145deg, #b5483a 0%, #6e1c14 100%);
+      --seal-bg: radial-gradient(circle at 30% 30%, #d97706, #78350f);
+      --seal-border: #fde68a;
+    }
+
+    /* 四階稀有度外框 */
+    .ygo-rarity-N {
+      border-color: #475569;
+    }
+    .ygo-rarity-R {
+      border-color: #c8a44d;
+      box-shadow: 0 0 10px rgba(200, 164, 77, 0.25), 0 16px 32px rgba(0, 0, 0, 0.6);
+    }
+    .ygo-rarity-SR {
+      border-color: #e2e8f0;
+      box-shadow: 0 0 14px rgba(226, 232, 240, 0.4), 0 16px 32px rgba(0, 0, 0, 0.7);
+    }
+    .ygo-rarity-UR {
+      border-color: #c084fc;
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.55), 0 0 36px rgba(216, 180, 254, 0.3), 0 16px 32px rgba(0, 0, 0, 0.75);
+    }
+
+    /* 稀有度光澤層 */
+    .ygo-foil-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .ygo-rarity-N .ygo-foil-overlay {
+      display: none;
+    }
+    .ygo-rarity-R .ygo-foil-overlay {
+      background: linear-gradient(115deg, transparent 36%, rgba(245, 215, 130, 0.14) 50%, transparent 64%);
+      background-size: 240% 240%;
+      animation: ygoSoftSweepR 13s ease-in-out infinite;
+    }
+    .ygo-rarity-SR .ygo-foil-overlay {
+      background:
+        repeating-linear-gradient(65deg, rgba(255, 255, 255, 0.06) 0px, rgba(255, 255, 255, 0.06) 8px, transparent 8px, transparent 22px),
+        linear-gradient(118deg, transparent 28%, rgba(255, 255, 255, 0.26) 48%, rgba(241, 245, 249, 0.32) 50%, rgba(255, 255, 255, 0.26) 52%, transparent 72%);
+      background-size: 100% 100%, 280% 280%;
+      animation: ygoSoftSweepSR 16s ease-in-out infinite;
+    }
+    .ygo-rarity-UR .ygo-foil-overlay {
+      background: linear-gradient(
+        125deg,
+        rgba(147, 51, 234, 0.26) 0%,
+        rgba(232, 121, 249, 0.24) 22%,
+        rgba(129, 140, 248, 0.20) 45%,
+        rgba(240, 171, 252, 0.26) 68%,
+        rgba(147, 51, 234, 0.26) 100%
+      );
+      background-size: 320% 320%;
+      animation: ygoSoftHoloUR 12s ease-in-out infinite;
+    }
+
+    @keyframes ygoSoftSweepR {
+      0% { background-position: 150% 150%; }
+      50% { background-position: -50% -50%; }
+      100% { background-position: 150% 150%; }
+    }
+    @keyframes ygoSoftSweepSR {
+      0% { background-position: 0 0, 160% 160%; }
+      50% { background-position: 0 0, -60% -60%; }
+      100% { background-position: 0 0, 160% 160%; }
+    }
+    @keyframes ygoSoftHoloUR {
+      0% { background-position: 0% 20%; opacity: 0.72; }
+      50% { background-position: 100% 80%; opacity: 1; }
+      100% { background-position: 0% 20%; opacity: 0.72; }
+    }
+    @keyframes ygoUrTextGentle {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .ygo-top-header {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 6px;
+      height: 54px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .ygo-rarity-box {
+      background: linear-gradient(180deg, #27272a 0%, #18181b 100%);
+      border: 2px solid #292524;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.18);
+    }
+    .ygo-rarity-UR .ygo-rarity-box {
+      background: linear-gradient(160deg, #2e1065 0%, #1e1b4b 100%);
+      border-color: #c084fc;
+      box-shadow: inset 0 0 6px rgba(192, 132, 252, 0.35);
+    }
+    .ygo-rarity-text {
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      line-height: 1;
+      display: inline-block;
+    }
+    .ygo-rarity-N .ygo-rarity-text {
+      color: #cbd5e1;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+    }
+    .ygo-rarity-R .ygo-rarity-text {
+      color: #deb962;
+      text-shadow: 0 1px 1px rgba(45, 25, 0, 0.85);
+    }
+    .ygo-rarity-SR .ygo-rarity-text {
+      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 45%, #f8fafc 75%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.65)) drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.8));
+    }
+    .ygo-rarity-UR .ygo-rarity-text {
+      background: linear-gradient(125deg, #d8b4fe 0%, #e879f9 35%, #93c5fd 68%, #f0abfc 100%);
+      background-size: 220% 220%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.72)) drop-shadow(0 1px 2px rgba(15, 10, 35, 0.9));
+      animation: ygoUrTextGentle 12s ease-in-out infinite;
+    }
+
+    .ygo-top-right-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3px;
+      min-width: 0;
+    }
+    .ygo-id-bar {
+      align-self: flex-start;
+      background: rgba(15, 23, 42, 0.84);
+      color: #e2e8f0;
+      border: 1.5px solid #475569;
+      border-radius: 3px;
+      padding: 0.5px 7px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .ygo-name-bar {
+      background: linear-gradient(180deg, rgba(255,250,240,0.95) 0%, rgba(226,210,180,0.95) 100%);
+      border: 2px solid #292524;
+      border-radius: 4px;
+      padding: 2px 4px 2px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      height: 34px;
+      box-shadow:
+        inset 0 1.5px 0 #ffffff,
+        inset 0 -1.5px 0 rgba(120, 90, 50, 0.45),
+        0 2px 3px rgba(0, 0, 0, 0.4);
+    }
+    .ygo-card-name {
+      color: #1c1917;
+      font-size: 13px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.3px;
+    }
+    .ygo-seal-badge {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--seal-bg, radial-gradient(circle at 30% 30%, #dc2626, #7f1d1d));
+      border: 1.5px solid var(--seal-border, #fde68a);
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+        0 1px 2px rgba(0, 0, 0, 0.45);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      place-items: center;
+      padding: 3px;
+      color: #ffffff;
+      font-family: "Noto Serif TC", "DFKai-SB", "BiauKai", serif;
+      font-size: 8.5px;
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
+    }
+    .ygo-seal-badge span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .ygo-art-frame {
+      width: 100%;
+      height: 156px;
+      min-height: 156px;
+      max-height: 156px;
+      flex-shrink: 0;
+      border: 3px solid #292524;
+      outline: 1.5px solid rgba(255, 237, 213, 0.55);
+      outline-offset: -4px;
+      background: #0f172a;
+      position: relative;
+      overflow: hidden;
+      z-index: 2;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.7);
+    }
+    .ygo-rarity-SR .ygo-art-frame {
+      border-color: #e2e8f0;
+      outline-color: rgba(255, 255, 255, 0.65);
+    }
+    .ygo-rarity-UR .ygo-art-frame {
+      border-color: #c084fc;
+      outline-color: rgba(232, 121, 249, 0.6);
+    }
+    .ygo-art-frame img,
+    .ygo-art-frame svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .ygo-geo-row-1 {
+      display: grid;
+      grid-template-columns: 38% 1fr;
+      gap: 5px;
+      height: 20px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .ygo-geo-pill {
+      background: rgba(255, 248, 235, 0.92);
+      color: #1c1917;
+      border: 1.5px solid #292524;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+    }
+    .ygo-coord-bar {
+      width: 72%;
+      height: 19px;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.84);
+      color: #fde68a;
+      border: 1.5px solid #44403c;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9.5px;
+      z-index: 2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+    }
+
+    .ygo-bottom-section {
+      display: grid;
+      grid-template-columns: 1fr 62px;
+      gap: 6px;
+      height: 76px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .ygo-desc-box {
+      background: linear-gradient(180deg, #faf3e3 0%, #ede0c4 100%);
+      border: 2px solid #292524;
+      outline: 1px solid #a8a29e;
+      outline-offset: -3px;
+      border-radius: 4px;
+      padding: 5px 7px;
+      color: #1c1917;
+      font-size: 10px;
+      line-height: 1.38;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .ygo-desc-cat {
+      font-weight: 900;
+      color: #7c2d12;
+      margin-bottom: 2px;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+    .ygo-desc-text {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ygo-power-box {
+      background: linear-gradient(180deg, #292524 0%, #1c1917 100%);
+      border: 2px solid #d97706;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fbbf24;
+      padding: 3px;
+      box-shadow: inset 0 0 8px rgba(245, 158, 11, 0.25);
+    }
+    .ygo-power-label {
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: #fcd34d;
+      font-weight: 700;
+    }
+    .ygo-power-num {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.1;
+      font-family: "Georgia", serif;
+      text-shadow: 0 1px 4px rgba(245, 158, 11, 0.6);
+    }
+    .ygo-stamp-box {
+      background: radial-gradient(circle, #fef3c7 0%, #fde68a 65%, #d97706 100%);
+      border: 2px solid #78350f;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      box-shadow: inset 0 0 6px rgba(120, 53, 15, 0.45);
+    }
+    .ygo-stamp-ring {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1.5px dashed #92400e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #78350f;
+      transform: rotate(-8deg);
+    }
+    .ygo-stamp-ring svg {
+      width: 22px;
+      height: 22px;
+    }
+    .ygo-stamp-text {
+      font-size: 8.5px;
+      font-weight: 900;
+      line-height: 1.05;
+      margin-top: 1px;
+      letter-spacing: 0.5px;
+    }
+
+    .ygo-card-back {
+      transform: rotateY(180deg);
+      border: 7px solid #1e1b18;
+      background: radial-gradient(ellipse at center, #3b1d14 0%, #1a0d0a 65%, #090606 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      font-family: "Noto Serif TC", "Noto Sans TC", sans-serif;
+    }
+    .ygo-card-back::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .ygo-back-emblem {
+      width: 170px;
+      height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .ygo-back-title {
+      color: #fbbf24;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-shadow: 0 2px 8px rgba(251, 191, 36, 0.5);
+    }
+    .ygo-back-sub {
+      color: #d6d3d1;
+      font-size: 9.5px;
+      letter-spacing: 1.5px;
+      opacity: 0.8;
+    }
+
+    /* 縮放包裝器：讓 280x392 的 5:7 卡牌在九宮格、抽卡格、總覽格中自適應不破版 */
+    .ygo-card-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      overflow: hidden;
+    }
+    .ygo-card-scaler {
+      transform-origin: top center;
+      display: flex;
+      justify-content: center;
+    }
+    .ygo-card-scaler.scale-grid {
+      transform: scale(0.76);
+      height: calc(392px * 0.76);
+      margin-bottom: 4px;
+    }
+    .ygo-card-scaler.scale-album {
+      transform: scale(0.68);
+      height: calc(392px * 0.68);
+    }
+    @media (max-width: 640px) {
+      .ygo-card-scaler.scale-grid,
+      .ygo-card-scaler.scale-album {
+        transform: scale(0.56);
+        height: calc(392px * 0.56);
+      }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(228, 220, 203, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(92, 103, 115, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(92, 103, 115, 0.55);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-stone-900">
+  <!-- Top Navigation & Player HUD -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-[#fffdf9]/90 border-b border-[#e4dccb]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1e6f5c] to-[#134e40] text-amber-100 flex items-center justify-center shadow-sm font-serif-tc font-black text-lg select-none">
+          臺
+        </div>
+        <div>
+          <h1 class="font-serif-tc font-bold text-base sm:text-xl tracking-wide text-stone-900 leading-tight">
+            臺灣景點抽卡與收集系統
+          </h1>
+          <p class="text-[11px] sm:text-xs text-stone-500">
+            探索島嶼地景 · 遊戲王 5:7 典藏卡面 · 綁定 taiwan-cards.json
+          </p>
+        </div>
+      </div>
+
+      <!-- Coin & Progress Pills + Utilities -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-300/80 shadow-xs" title="目前持有金幣">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white text-xs font-bold">¥</span>
+          <span class="text-xs text-amber-900 font-medium">金幣</span>
+          <span id="hudCoins" class="font-bold text-sm sm:text-base text-amber-700 tabular-nums">0</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50/90 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-medium">
+          <span>收集張數</span>
+          <span id="hudOwnedCount" class="font-bold text-emerald-700 tabular-nums">0 / 0</span>
+        </div>
+
+        <button
+          id="btnOpenImport"
+          type="button"
+          class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-stone-100 hover:bg-stone-200 active:scale-[0.98] text-stone-700 border border-stone-300 transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>匯入 JSON</span>
+        </button>
+
+        <button
+          id="btnOpenDebug"
+          type="button"
+          class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-stone-800 hover:bg-stone-700 active:scale-[0.98] text-amber-50 transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+        >
+          <span>登入 / 重置</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Section Switcher Tabs -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 border-t border-[#efe9dc] flex items-center gap-1 sm:gap-2 overflow-x-auto">
+      <button
+        data-tab="gacha"
+        class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer"
+      >
+        ① 景點抽卡台
+      </button>
+      <button
+        data-tab="album"
+        class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer"
+      >
+        ② 集卡冊（封面・翻頁・九宮格）
+      </button>
+      <button
+        data-tab="library"
+        class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer"
+      >
+        ③ 卡牌總覽（排序・篩選・每頁10張）
+      </button>
+    </div>
+  </header>
+
+  <div id="bannerContainer" class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 empty:pt-0"></div>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7">
+    <!-- ==================== TAB 1: GACHA ==================== -->
+    <section id="tab-gacha" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-7 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 mb-1">
+                島嶼巡禮卡池・常駐開放
+              </span>
+              <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
+                臺灣風物尋寶抽卡
+              </h2>
+            </div>
+            <div class="text-right text-xs text-stone-500">
+              <div>單抽 <strong class="text-stone-800">10 金幣</strong>｜十連抽 <strong class="text-stone-800">100 金幣</strong></div>
+              <div>十連抽僅節省時間，機率與單抽相同</div>
+            </div>
+          </div>
+
+          <div class="relative rounded-2xl bg-gradient-to-br from-[#163832] via-[#1e4d43] to-[#293241] text-amber-50 p-6 sm:p-8 overflow-hidden border border-emerald-950/30 mb-6">
+            <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-amber-400/10 blur-2xl pointer-events-none"></div>
+            <div class="absolute -left-10 -bottom-10 w-44 h-44 rounded-full bg-teal-300/10 blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 flex flex-col items-center text-center space-y-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-200 text-xs tracking-wider">
+                <span>相同景點＋相同稀有度最多持有 1 張</span>
+                <span>•</span>
+                <span>重複自動分解換金幣</span>
+              </div>
+
+              <div class="py-2">
+                <div class="text-4xl sm:text-5xl font-serif-tc font-black tracking-widest text-amber-300 drop-shadow">
+                  福爾摩沙卡匣
+                </div>
+                <p class="mt-2 text-xs sm:text-sm text-emerald-100/90 max-w-md mx-auto">
+                  每次抽卡將決定景點（<span id="poolSpotCount" class="font-bold text-white">0</span> 處）與稀有度（N / R / SR / UR）。已擁有的同款卡片會自動分解為金幣！
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2 w-full">
+                <button
+                  id="btnPullOne"
+                  type="button"
+                  class="flex-1 sm:flex-initial min-w-[148px] px-5 py-3.5 rounded-2xl bg-amber-50 hover:bg-white text-stone-900 font-bold text-sm sm:text-base shadow-md hover:shadow-lg active:scale-[0.98] transition flex flex-col items-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <span>單抽 1 張</span>
+                  <span class="text-xs font-semibold text-amber-700 mt-0.5">花費 10 金幣</span>
+                </button>
+
+                <button
+                  id="btnPullTen"
+                  type="button"
+                  class="flex-1 sm:flex-initial min-w-[168px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:brightness-105 text-stone-950 font-extrabold text-sm sm:text-base shadow-lg hover:shadow-xl active:scale-[0.98] transition flex flex-col items-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <span>十連抽 10 張</span>
+                  <span class="text-xs font-bold text-stone-900/85 mt-0.5">花費 100 金幣</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
+              <h3 class="font-bold text-stone-800 mb-2 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                稀有度抽卡機率
+              </h3>
+              <ul class="space-y-1.5 text-stone-600">
+                <li class="flex justify-between"><span><strong class="text-stone-700">N</strong> 普通旅記</span><span class="font-semibold tabular-nums">55%</span></li>
+                <li class="flex justify-between"><span><strong class="text-teal-700">R</strong> 精選風貌</span><span class="font-semibold tabular-nums">28%</span></li>
+                <li class="flex justify-between"><span><strong class="text-violet-700">SR</strong> 秘境珍藏</span><span class="font-semibold tabular-nums">13%</span></li>
+                <li class="flex justify-between"><span><strong class="text-amber-700">UR</strong> 島嶼傳說</span><span class="font-semibold tabular-nums">4%</span></li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80">
+              <h3 class="font-bold text-stone-800 mb-2 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                重複自動分解返還
+              </h3>
+              <ul class="space-y-1.5 text-stone-600">
+                <li class="flex justify-between"><span>重複 <strong class="text-stone-700">N</strong> 卡</span><span class="font-bold text-amber-700 tabular-nums">+1 金幣</span></li>
+                <li class="flex justify-between"><span>重複 <strong class="text-teal-700">R</strong> 卡</span><span class="font-bold text-amber-700 tabular-nums">+2 金幣</span></li>
+                <li class="flex justify-between"><span>重複 <strong class="text-violet-700">SR</strong> 卡</span><span class="font-bold text-amber-700 tabular-nums">+10 金幣</span></li>
+                <li class="flex justify-between"><span>重複 <strong class="text-amber-700">UR</strong> 卡</span><span class="font-bold text-amber-700 tabular-nums">+20 金幣</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm">
+            <h3 class="font-serif-tc font-bold text-lg text-stone-900 mb-3">旅人抽卡紀錄</h3>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200/70">
+                <div class="text-[11px] text-stone-500">累計抽卡</div>
+                <div id="statTotalPulls" class="text-lg sm:text-xl font-black text-stone-800 mt-0.5 tabular-nums">0</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
+                <div class="text-[11px] text-emerald-700">持有卡片種數</div>
+                <div id="statUniqueCards" class="text-lg sm:text-xl font-black text-emerald-800 mt-0.5 tabular-nums">0</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+                <div class="text-[11px] text-amber-700">分解返還總計</div>
+                <div id="statRefundTotal" class="text-lg sm:text-xl font-black text-amber-800 mt-0.5 tabular-nums">0</div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-stone-200/70 text-xs text-stone-600 space-y-2 leading-relaxed">
+              <p><strong class="text-stone-800">5:7 典藏卡面：</strong>點擊任一張卡片可開啟放大詳情與 3D 翻轉卡背（<span class="font-semibold">FORMOSA ARCHIVE</span>）。</p>
+              <p><strong class="text-stone-800">登入獎勵：</strong>首次登入贈送 <strong>200 金幣</strong>，之後每日登入贈送 <strong>20 金幣</strong>。</p>
+            </div>
+          </div>
+
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">最近自動分解明細</h3>
+              <span id="refundBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">累計 +0 金幣</span>
+            </div>
+            <div id="dismantleHistoryList" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+              <p class="text-stone-400 py-4 text-center">尚無重複卡片被自動分解</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pull Results Showcase -->
+      <div id="pullResultsSection" class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-7 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">本次抽卡結果</h3>
+            <p id="pullSummaryText" class="text-xs sm:text-sm text-stone-500 mt-0.5">點擊「單抽 1 張」或「十連抽 10 張」開始收集臺灣景點卡片。</p>
+          </div>
+          <div id="pullOutcomeBadges" class="flex flex-wrap items-center gap-2 text-xs"></div>
+        </div>
+
+        <div id="pullResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div class="col-span-full py-12 text-center text-stone-400 border-2 border-dashed border-stone-200 rounded-2xl text-sm">
+            尚未進行抽卡 — 抽出的 5:7 典藏卡片與自動分解結果會顯示在這裡
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ALBUM (集卡冊) ==================== -->
+    <section id="tab-album" class="hidden space-y-5">
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnAlbumCover"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 hover:bg-amber-200 text-amber-950 transition cursor-pointer"
+          >
+            回到封面
+          </button>
+          <button
+            id="btnAlbumPrev"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 transition cursor-pointer disabled:opacity-40"
+          >
+            ← 上一頁
+          </button>
+          <span id="albumPageIndicator" class="px-3 py-1.5 text-xs sm:text-sm font-bold text-stone-700 tabular-nums">
+            封面（共 108 頁・966 格）
+          </span>
+          <button
+            id="btnAlbumNext"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 transition cursor-pointer disabled:opacity-40"
+          >
+            下一頁 →
+          </button>
+          <div class="flex items-center gap-1 pl-1">
+            <input
+              id="albumJumpPageInput"
+              type="number"
+              min="1"
+              max="108"
+              placeholder="頁碼"
+              class="w-16 px-2 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs font-semibold text-stone-800 tabular-nums"
+            />
+            <button
+              id="btnAlbumJumpPage"
+              type="button"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-amber-200 transition cursor-pointer"
+            >
+              跳轉
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="albumSpreadBadge" class="text-xs font-semibold text-stone-600">版面呈現：</span>
+          <button
+            id="btnSpreadSingle"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer"
+          >
+            單頁（每頁9格）
+          </button>
+          <button
+            id="btnSpreadDouble"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer"
+          >
+            雙頁對開（左右各9格）
+          </button>
+        </div>
+      </div>
+
+      <div id="albumStage" class="album-page-turn"></div>
+    </section>
+
+    <!-- ==================== TAB 3: LIBRARY (卡牌總覽) ==================== -->
+    <section id="tab-library" class="hidden space-y-5">
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">
+              卡牌總覽清單（每頁 10 張・無翻頁與留白）
+            </h2>
+            <p class="text-xs text-stone-500 mt-0.5">
+              可依編號、戰力、城市、經緯度排序，並可依 7 大分類與城市篩選全部景點卡片。
+            </p>
+          </div>
+          <div id="libraryResultCount" class="text-xs sm:text-sm font-bold text-[#1e6f5c] bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full tabular-nums">
+            共 0 筆結果
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-stone-600">七大分類篩選</div>
+          <div id="categoryFilterChips" class="flex flex-wrap gap-1.5 sm:gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <div>
+            <label for="filterCity" class="block text-xs font-semibold text-stone-600 mb-1">城市篩選</label>
+            <select id="filterCity" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]">
+              <option value="ALL">全部城市</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterOwned" class="block text-xs font-semibold text-stone-600 mb-1">持有狀態</label>
+            <select id="filterOwned" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]">
+              <option value="ALL">顯示全部卡片（含未持有）</option>
+              <option value="OWNED">僅顯示已持有卡片</option>
+              <option value="UNOWNED">僅顯示尚未收集卡片</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="sortField" class="block text-xs font-semibold text-stone-600 mb-1">排序依據</label>
+            <select id="sortField" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]">
+              <option value="id">依景點編號（TW-001 ~）</option>
+              <option value="power">依戰力值（Power）</option>
+              <option value="city">依城市名稱（City）</option>
+              <option value="lng">依經度（Longitude）</option>
+              <option value="lat">依緯度（Latitude）</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="sortDirection" class="block text-xs font-semibold text-stone-600 mb-1">升降冪順序</label>
+            <select id="sortDirection" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]">
+              <option value="asc">升冪（由小到大 / A→Z）</option>
+              <option value="desc">降冪（由大到小 / Z→A）</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="libraryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-[#fffdf9] border border-[#e4dccb] rounded-2xl px-4 py-3 shadow-sm">
+        <span id="libraryPageInfo" class="text-xs sm:text-sm text-stone-600 tabular-nums">第 1 / 1 頁</span>
+        <div class="flex items-center gap-2">
+          <button
+            id="btnLibPrev"
+            type="button"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 transition cursor-pointer disabled:opacity-40"
+          >
+            上一頁
+          </button>
+          <button
+            id="btnLibNext"
+            type="button"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 transition cursor-pointer disabled:opacity-40"
+          >
+            下一頁
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: CARD DETAIL (含 5:7 翻轉卡背) ==================== -->
+  <div id="cardModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+    <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative animate-card-in max-h-[92vh] overflow-y-auto">
+      <button
+        id="btnCloseCardModal"
+        type="button"
+        aria-label="關閉視窗"
+        class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center justify-center absolute top-4 right-4 cursor-pointer font-bold z-10"
+      >
+        ✕
+      </button>
+      <div id="cardModalContent"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORT JSON ==================== -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+    <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative animate-card-in max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">匯入臺灣景點 JSON 資料</h3>
+          <p class="text-xs text-stone-500 mt-0.5">
+            支援陣列格式（或含 <code>cards</code> 欄位的物件），每筆需包含 <code>id</code>、<code>name</code>、<code>category</code> 等欄位。
+          </p>
+        </div>
+        <button id="btnCloseImportModal" type="button" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div>
+        <label for="jsonFileInput" class="block text-xs font-semibold text-stone-700 mb-1.5">選擇本地 .json 檔案</label>
+        <input id="jsonFileInput" type="file" accept=".json,application/json" class="block w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-800 hover:file:bg-emerald-100 cursor-pointer" />
+      </div>
+
+      <div>
+        <label for="jsonTextarea" class="block text-xs font-semibold text-stone-700 mb-1.5">或直接貼上 JSON 內容</label>
+        <textarea
+          id="jsonTextarea"
+          rows="8"
+          placeholder='[{"id":"TW-001","name":"國立故宮博物院","category":"博物展館","coordinates":{"lat":25.1023,"lng":121.5485},"city":"臺北市","district":"士林區","power":920,"image":"","description":"典藏中華文物瑰寶的博物館。"}]'
+          class="w-full p-3 rounded-2xl bg-stone-50 border border-stone-300 text-xs font-mono text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]"
+        ></textarea>
+      </div>
+
+      <div id="importFeedback" class="text-xs"></div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button id="btnLoadSampleFormat" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">
+          填入範例 Schema
+        </button>
+        <button id="btnConfirmImport" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#1e6f5c] hover:bg-[#175849] text-white cursor-pointer">
+          確認匯入並更新卡池
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LOGIN TEST & RESET ==================== -->
+  <div id="debugModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+    <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative animate-card-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif-tc text-lg font-bold text-stone-900">登入獎勵測試與存檔管理</h3>
+        <button id="btnCloseDebugModal" type="button" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div id="loginStatusBox" class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs space-y-1 text-stone-700"></div>
+
+      <div class="space-y-2.5">
+        <button
+          id="btnSimNextDayLogin"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition cursor-pointer"
+        >
+          模擬「隔天登入」領取每日 +20 金幣
+        </button>
+
+        <button
+          id="btnSimFirstLogin"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs sm:text-sm transition cursor-pointer"
+        >
+          模擬「全新首次登入」重設並領取 +200 金幣
+        </button>
+
+        <button
+          id="btnResetAllData"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm transition cursor-pointer"
+        >
+          清除所有本地存檔（含卡片與金幣）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      "歷史古蹟",
+      "公眾場域",
+      "博物展館",
+      "自然景觀",
+      "宗廟建築",
+      "文創景點",
+      "老街市集"
+    ];
+
+    const RARITY_ORDER = ["N", "R", "SR", "UR"];
+
+    const RARITY_CONFIG = {
+      N:  { label: "N",  name: "普通旅記", weight: 55, dismantleCoins: 1,  powerMult: 1.0 },
+      R:  { label: "R",  name: "精選風貌", weight: 28, dismantleCoins: 2,  powerMult: 1.25 },
+      SR: { label: "SR", name: "秘境珍藏", weight: 13, dismantleCoins: 10, powerMult: 1.6 },
+      UR: { label: "UR", name: "島嶼傳說", weight: 4,  dismantleCoins: 20, powerMult: 2.1 }
+    };
+
+    const STORAGE_KEYS = {
+      STATE: "tw_gacha_player_state_v1",
+      CARDS: "tw_gacha_custom_cards_v1"
+    };
+
+    const CARDS_JSON_URL = "./taiwan-cards.json";
+
+    const INITIAL_SPOTS = [
+      { id: "TW-001", name: "國立故宮博物院", category: "博物展館", coordinates: { lat: 25.1023, lng: 121.5485 }, city: "臺北市", district: "士林區", power: 940, image: "", description: "典藏中華歷代文物瑰寶的國際級博物館，依山傍水而建。" },
+      { id: "TW-002", name: "赤崁樓", category: "歷史古蹟", coordinates: { lat: 22.9973, lng: 120.2025 }, city: "臺南市", district: "中西區", power: 880, image: "", description: "見證荷治、明鄭至清代歷史變遷的府城代表古蹟。" },
+      { id: "TW-003", name: "太魯閣燕子口", category: "自然景觀", coordinates: { lat: 24.1604, lng: 121.5868 }, city: "花蓮縣", district: "秀林鄉", power: 960, image: "", description: "立霧溪切穿大理岩壁形成的壯麗峽谷與壺穴景觀。" },
+      { id: "TW-004", name: "大稻埕碼頭與迪化街", category: "文創景點", coordinates: { lat: 25.0568, lng: 121.5099 }, city: "臺北市", district: "大同區", power: 830, image: "", description: "融合百年商行、老屋文創小店與河岸夕陽的文化街區。" },
+      { id: "TW-005", name: "龍山寺", category: "宗廟建築", coordinates: { lat: 25.0367, lng: 121.4999 }, city: "臺北市", district: "萬華區", power: 890, image: "", description: "雕樑畫棟精巧絕倫的傳統廟宇，香火鼎盛且具深厚信仰文化。" },
+      { id: "TW-006", name: "九份老街", category: "老街市集", coordinates: { lat: 25.1095, lng: 121.8452 }, city: "新北市", district: "瑞芳區", power: 0, image: "", description: "依山勢而築的階梯山城，燈籠亮起時別具懷舊韻味。" },
+      { id: "TW-007", name: "臺中國家歌劇院", category: "公眾場域", coordinates: { lat: 24.1627, lng: 120.6403 }, city: "臺中市", district: "西屯區", power: 910, image: "", description: "以曲牆結構聞名的當代建築地標，推動表演藝術交流。" },
+      { id: "TW-008", name: "駁二藝術特區", category: "文創景點", coordinates: { lat: 22.6203, lng: 120.2815 }, city: "高雄市", district: "鹽埕區", power: 870, image: "", description: "由港邊倉庫群轉型而成的藝文與設計聚落，海風吹拂充滿活力。" },
+      { id: "TW-009", name: "日月潭涵碧步道", category: "自然景觀", coordinates: { lat: 23.8576, lng: 120.9082 }, city: "南投縣", district: "魚池鄉", power: 900, image: "", description: "環繞群山與湖水的靜謐步道，晨昏湖光山色千變萬化。" }
+    ];
+
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function createDefaultPlayerState() {
+      return {
+        coins: 0,
+        ownedCards: {},
+        lastLoginDate: null,
+        isFirstLoginDone: false,
+        totalPulls: 0,
+        totalDismantled: 0,
+        totalRefundCoins: 0,
+        dismantleHistory: []
+      };
+    }
+
+    function loadSpotsDataset() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.CARDS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map((item, idx) => normalizeSpot(item, idx));
+          }
+        }
+      } catch (err) {
+        console.warn("讀取自訂卡片 JSON 失敗，改用預設資料：", err);
+      }
+      return INITIAL_SPOTS.map((item, idx) => normalizeSpot(item, idx));
+    }
+
+    async function fetchExternalCardsJson() {
+      try {
+        const res = await fetch(CARDS_JSON_URL, { cache: "no-store" });
+        if (!res.ok) {
+          return { ok: false, reason: `HTTP ${res.status}` };
+        }
+        const parsed = await res.json();
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : null);
+        if (!arr || arr.length === 0) {
+          return { ok: false, reason: "JSON 內沒有可用的卡片陣列" };
+        }
+        return {
+          ok: true,
+          spots: arr.map((item, idx) => normalizeSpot(item, idx))
+        };
+      } catch (err) {
+        return { ok: false, reason: err.message || "無法讀取 JSON" };
+      }
+    }
+
+    function normalizeSpot(raw, index = 0) {
+      const id = String(raw.id || `TW-${String(index + 1).padStart(3, "0")}`).trim();
+      const cat = CATEGORIES.includes(raw.category) ? raw.category : "公眾場域";
+      const lat = Number(raw.coordinates?.lat ?? raw.lat ?? 23.7);
+      const lng = Number(raw.coordinates?.lng ?? raw.lng ?? 121.0);
+      const rawPower = Number(raw.power);
+      const power = Number.isFinite(rawPower) ? rawPower : 800;
+
+      return {
+        id,
+        name: String(raw.name || `未命名景點 (${id})`),
+        category: cat,
+        coordinates: {
+          lat: Number.isFinite(lat) ? lat : 23.7,
+          lng: Number.isFinite(lng) ? lng : 121.0
+        },
+        city: String(raw.city || "未標示城市").trim() || "未標示城市",
+        district: String(raw.district || "").trim(),
+        power,
+        image: typeof raw.image === "string" ? raw.image.trim() : "",
+        description: String(raw.description || "臺灣特色景點，等待旅人前來探索。")
+      };
+    }
+
+    function loadAndProcessPlayerState() {
+      let state = createDefaultPlayerState();
+      let loginBannerMessage = null;
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.STATE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...createDefaultPlayerState(),
+            ...parsed,
+            ownedCards: typeof parsed.ownedCards === "object" && parsed.ownedCards !== null ? parsed.ownedCards : {},
+            dismantleHistory: Array.isArray(parsed.dismantleHistory) ? parsed.dismantleHistory : []
+          };
+        }
+      } catch (err) {
+        console.warn("讀取玩家存檔失敗，使用初始狀態：", err);
+      }
+
+      const today = getTodayDateString();
+      if (!state.isFirstLoginDone) {
+        state.coins += 200;
+        state.isFirstLoginDone = true;
+        state.lastLoginDate = today;
+        loginBannerMessage = {
+          type: "first",
+          title: "首次登入歡迎禮！",
+          text: "獲得首次登入獎勵 +200 金幣，快去抽卡台試試手氣吧！"
+        };
+      } else if (state.lastLoginDate !== today) {
+        state.coins += 20;
+        state.lastLoginDate = today;
+        loginBannerMessage = {
+          type: "daily",
+          title: "每日登入獎勵已領取！",
+          text: `歡迎回來（${today}），今日登入贈送 +20 金幣。`
+        };
+      }
+
+      savePlayerState(state);
+      return { state, loginBannerMessage };
+    }
+
+    function savePlayerState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(state));
+      } catch (err) {
+        console.error("儲存玩家狀態失敗：", err);
+      }
+    }
+
+    function saveSpotsDataset(nextSpots) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(nextSpots));
+      } catch (err) {
+        console.error("儲存景點資料失敗：", err);
+      }
+    }
+
+    let spots = loadSpotsDataset();
+    const { state: player, loginBannerMessage } = loadAndProcessPlayerState();
+
+    let activeTab = "gacha";
+    let albumMode = "cover";
+    let albumPageIndex = 0;
+    let albumSpread = window.innerWidth >= 1024 ? "double" : "single";
+
+    let libCategory = "ALL";
+    let libCity = "ALL";
+    let libOwned = "ALL";
+    let libSortField = "id";
+    let libSortDir = "asc";
+    let libPage = 1;
+    const LIB_PAGE_SIZE = 10;
+
+    function parseSpotNumber(idStr) {
+      const match = String(idStr).match(/(\d+)/);
+      return match ? parseInt(match[1], 10) : 999999;
+    }
+
+    function getOwnedRaritiesForSpot(spotId) {
+      return RARITY_ORDER.filter((r) => Boolean(player.ownedCards[`${spotId}__${r}`]));
+    }
+
+    function getHighestOwnedRarity(spotId) {
+      const owned = getOwnedRaritiesForSpot(spotId);
+      if (owned.length === 0) return null;
+      for (let i = RARITY_ORDER.length - 1; i >= 0; i--) {
+        if (owned.includes(RARITY_ORDER[i])) return RARITY_ORDER[i];
+      }
+      return null;
+    }
+
+    function getEffectivePower(basePower, rarity) {
+      const mult = RARITY_CONFIG[rarity]?.powerMult ?? 1.0;
+      return Math.round(basePower * mult);
+    }
+
+    /* ================= 遊戲王 5:7 卡牌渲染元件（整合自 card-design-preview.html） ================= */
+    function renderCategorySealHtml(category) {
+      const chars = Array.from((category || "台灣景點").trim()).slice(0, 4);
+      while (chars.length < 4) chars.push("印");
+      return `
+        <div class="ygo-seal-badge" title="分類屬性：${escapeAttr(category)}">
+          <span>${escapeHtml(chars[0])}</span>
+          <span>${escapeHtml(chars[1])}</span>
+          <span>${escapeHtml(chars[2])}</span>
+          <span>${escapeHtml(chars[3])}</span>
+        </div>
+      `;
+    }
+
+    function getFallbackArtSvg(category) {
+      const safeCat = escapeHtml(category || "台灣景點");
+      return `
+        <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ygoFallbackGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7c2d12"/>
+              <stop offset="100%" stop-color="#9a3412"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#ygoFallbackGrad)"/>
+          <circle cx="245" cy="44" r="24" fill="#fef08a" opacity="0.75"/>
+          <path d="M0 130 Q80 85 160 125 T320 110 L320 180 L0 180 Z" fill="#b45309"/>
+          <path d="M0 148 Q160 136 320 150 L320 180 L0 180 Z" fill="#451a03"/>
+          <text x="16" y="166" fill="#fde68a" font-size="11" font-weight="bold">${safeCat} · 手繪秘境插畫</text>
+        </svg>
+      `;
+    }
+
+    function renderCardBackHtml() {
+      return `
+        <div class="ygo-card-face ygo-card-back">
+          <div class="ygo-back-emblem">
+            <svg viewBox="0 0 160 180" width="132" height="148" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="80" cy="90" r="70" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.65"/>
+              <circle cx="80" cy="90" r="56" fill="none" stroke="#fbbf24" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.6"/>
+              <path d="M80 12 V168 M10 90 H150 M30 40 L130 140 M130 40 L30 140" stroke="#f59e0b" stroke-width="0.7" opacity="0.45"/>
+              <path d="M88 34 C94 38, 102 48, 101 62 C100 78, 94 98, 88 118 C84 132, 81 144, 77 148 C73 144, 67 130, 63 114 C58 96, 60 76, 68 58 C74 44, 81 36, 88 34 Z"
+                    fill="rgba(251, 191, 36, 0.25)" stroke="#fde047" stroke-width="2.2"/>
+              <circle cx="46" cy="94" r="3" fill="#fde047" opacity="0.8"/>
+              <circle cx="106" cy="128" r="2.5" fill="#fde047" opacity="0.8"/>
+            </svg>
+            <div class="ygo-back-title">FORMOSA ARCHIVE</div>
+            <div class="ygo-back-sub">台灣景點集換典藏</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPowerOrStampHtml(power) {
+      if (Number(power) > 0) {
+        return `
+          <div class="ygo-power-box">
+            <span class="ygo-power-label">戰力值</span>
+            <span class="ygo-power-num">${Number(power)}</span>
+          </div>
+        `;
+      }
+      return `
+        <div class="ygo-stamp-box" title="純收藏秘境紀念卡">
+          <div class="ygo-stamp-ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/>
+              <polygon points="12,6 14.5,12 12,18 9.5,12" fill="currentColor" opacity="0.85"/>
+            </svg>
+            <span class="ygo-stamp-text">秘境紀念</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderYgoCardHtml(spot, rarity, options = {}) {
+      const {
+        flippable = true,
+        sceneId = "",
+        displayPower = null
+      } = options;
+
+      const safeCat = CATEGORIES.includes(spot.category) ? spot.category : "公眾場域";
+      const safeRarity = RARITY_ORDER.includes(rarity) ? rarity : "N";
+      const latStr = Number.isFinite(spot.coordinates?.lat) ? spot.coordinates.lat.toFixed(4) : "25.0330";
+      const lngStr = Number.isFinite(spot.coordinates?.lng) ? spot.coordinates.lng.toFixed(4) : "121.5650";
+      const effectivePower = displayPower !== null ? displayPower : getEffectivePower(spot.power, safeRarity);
+      const fallbackSvg = getFallbackArtSvg(safeCat);
+
+      const artHtml = spot.image
+        ? `<img src="${escapeAttr(spot.image)}" alt="${escapeAttr(spot.name)}" loading="lazy" onerror="this.outerHTML=${JSON.stringify(fallbackSvg)}" />`
+        : fallbackSvg;
+
+      const clickAttr = flippable ? `onclick="this.classList.toggle('is-flipped')"` : "";
+      const idAttr = sceneId ? `id="${escapeAttr(sceneId)}"` : "";
+
+      return `
+        <div ${idAttr} class="ygo-card-scene ${flippable ? "cursor-pointer" : ""}" ${clickAttr}>
+          <div class="ygo-card-3d">
+            <div class="ygo-card-face ygo-card-front cat-${escapeAttr(safeCat)} ygo-rarity-${safeRarity}">
+              <div class="ygo-foil-overlay"></div>
+
+              <div class="ygo-top-header">
+                <div class="ygo-rarity-box"><span class="ygo-rarity-text">${safeRarity}</span></div>
+                <div class="ygo-top-right-col">
+                  <div class="ygo-id-bar">${escapeHtml(spot.id)}</div>
+                  <div class="ygo-name-bar">
+                    <span class="ygo-card-name" title="${escapeAttr(spot.name)}">${escapeHtml(spot.name)}</span>
+                    ${renderCategorySealHtml(safeCat)}
+                  </div>
+                </div>
+              </div>
+
+              <div class="ygo-art-frame">${artHtml}</div>
+
+              <div class="ygo-geo-row-1">
+                <div class="ygo-geo-pill">${escapeHtml(spot.city || "臺灣")}</div>
+                <div class="ygo-geo-pill">${escapeHtml(spot.district || "全區")}</div>
+              </div>
+              <div class="ygo-coord-bar">${latStr}° N, ${lngStr}° E</div>
+
+              <div class="ygo-bottom-section">
+                <div class="ygo-desc-box">
+                  <div class="ygo-desc-cat">【${escapeHtml(safeCat)}】</div>
+                  <div class="ygo-desc-text">${escapeHtml(spot.description || "臺灣特色景點典藏卡。")}</div>
+                </div>
+                ${renderPowerOrStampHtml(effectivePower)}
+              </div>
+            </div>
+
+            ${renderCardBackHtml()}
+          </div>
+        </div>
+      `;
+    }
+
+    function rollRarity() {
+      const totalWeight = RARITY_ORDER.reduce((acc, r) => acc + RARITY_CONFIG[r].weight, 0);
+      let roll = Math.random() * totalWeight;
+      for (const r of RARITY_ORDER) {
+        roll -= RARITY_CONFIG[r].weight;
+        if (roll <= 0) return r;
+      }
+      return "N";
+    }
+
+    function rollSpot() {
+      if (!spots.length) return null;
+      const idx = Math.floor(Math.random() * spots.length);
+      return spots[idx];
+    }
+
+    function performGachaPull(count) {
+      const cost = count * 10;
+      if (player.coins < cost) {
+        showBanner({
+          type: "warn",
+          title: "金幣不足",
+          text: `本次抽卡需要 ${cost} 金幣，目前僅有 ${player.coins} 金幣。可透過每日登入或分解重複卡片取得金幣。`
+        });
+        return;
+      }
+
+      player.coins -= cost;
+      const results = [];
+      let newCount = 0;
+      let dismantledCount = 0;
+      let refundedThisPull = 0;
+
+      for (let i = 0; i < count; i++) {
+        const spot = rollSpot();
+        const rarity = rollRarity();
+        const key = `${spot.id}__${rarity}`;
+        player.totalPulls += 1;
+
+        if (player.ownedCards[key]) {
+          const refund = RARITY_CONFIG[rarity].dismantleCoins;
+          player.coins += refund;
+          player.totalDismantled += 1;
+          player.totalRefundCoins += refund;
+          refundedThisPull += refund;
+          dismantledCount += 1;
+
+          const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+          player.dismantleHistory.unshift({
+            spotId: spot.id,
+            spotName: spot.name,
+            rarity,
+            refund,
+            time: nowStr
+          });
+          if (player.dismantleHistory.length > 40) {
+            player.dismantleHistory.length = 40;
+          }
+
+          results.push({ spot, rarity, status: "dismantled", refund });
+        } else {
+          player.ownedCards[key] = {
+            spotId: spot.id,
+            rarity,
+            obtainedAt: new Date().toISOString()
+          };
+          newCount += 1;
+          results.push({ spot, rarity, status: "new", refund: 0 });
+        }
+      }
+
+      savePlayerState(player);
+      renderPullResults(results, { count, cost, newCount, dismantledCount, refundedThisPull });
+      renderAll();
+    }
+
+    function renderPullResults(results, summary) {
+      const grid = document.getElementById("pullResultsGrid");
+      const summaryEl = document.getElementById("pullSummaryText");
+      const badgesEl = document.getElementById("pullOutcomeBadges");
+
+      summaryEl.textContent = `完成 ${summary.count} 抽（花費 ${summary.cost} 金幣）：新增 ${summary.newCount} 張、自動分解 ${summary.dismantledCount} 張（返還 +${summary.refundedThisPull} 金幣）。點擊卡面可翻轉看卡背，點下方「詳情」可放大檢視。`;
+
+      badgesEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">新收藏 ${summary.newCount}</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">自動分解 ${summary.dismantledCount}</span>
+        <span class="px-2.5 py-1 rounded-full bg-stone-800 text-amber-300 font-bold">返還 +${summary.refundedThisPull} 金幣</span>
+      `;
+
+      grid.innerHTML = results.map((item, idx) => {
+        const isDismantled = item.status === "dismantled";
+        return `
+          <div
+            style="animation-delay: ${Math.min(idx * 45, 400)}ms"
+            class="animate-card-in rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2.5 flex flex-col items-center justify-between gap-2 ${isDismantled ? "opacity-90" : ""}"
+          >
+            <div class="w-full flex items-center justify-between px-1">
+              ${
+                isDismantled
+                  ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">已分解 +${item.refund}</span>`
+                  : `<span class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">NEW 入手</span>`
+              }
+              <button
+                type="button"
+                onclick="openCardDetail('${escapeAttr(item.spot.id)}', '${item.rarity}')"
+                class="text-[11px] font-semibold text-stone-600 hover:text-stone-900 underline cursor-pointer"
+              >
+                詳情與翻面
+              </button>
+            </div>
+
+            <div class="ygo-card-slot">
+              <div class="ygo-card-scaler scale-grid">
+                ${renderYgoCardHtml(item.spot, item.rarity, { flippable: true })}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const ALBUM_TOTAL_CAPACITY = 966; // 9 筆/頁，共 108 頁完整卡冊
+    const ALBUM_TOTAL_PAGES = Math.ceil(ALBUM_TOTAL_CAPACITY / 9); // 108 頁
+
+    function getSortedAlbumSpots() {
+      return [...spots].sort((a, b) => parseSpotNumber(a.id) - parseSpotNumber(b.id));
+    }
+
+    function getTotalAlbumPages() {
+      const actualPages = Math.ceil(getSortedAlbumSpots().length / 9);
+      return Math.max(ALBUM_TOTAL_PAGES, actualPages);
+    }
+
+    function renderAlbum() {
+      const stage = document.getElementById("albumStage");
+      const indicator = document.getElementById("albumPageIndicator");
+      const btnPrev = document.getElementById("btnAlbumPrev");
+      const btnNext = document.getElementById("btnAlbumNext");
+      const btnSingle = document.getElementById("btnSpreadSingle");
+      const btnDouble = document.getElementById("btnSpreadDouble");
+
+      if (albumSpread === "single") {
+        btnSingle.className = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1e6f5c] text-white border border-[#1e6f5c] cursor-pointer";
+        btnDouble.className = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 cursor-pointer";
+      } else {
+        btnDouble.className = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1e6f5c] text-white border border-[#1e6f5c] cursor-pointer";
+        btnSingle.className = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 cursor-pointer";
+      }
+
+      const totalPages = getTotalAlbumPages();
+      const sortedSpots = getSortedAlbumSpots();
+      const totalUniqueCollected = sortedSpots.filter((s) => getHighestOwnedRarity(s.id) !== null).length;
+
+      if (albumPageIndex >= totalPages) {
+        albumPageIndex = Math.max(0, totalPages - 1);
+      }
+      if (albumPageIndex < 0) {
+        albumPageIndex = 0;
+      }
+
+      stage.classList.remove("album-page-turn");
+      void stage.offsetWidth;
+      stage.classList.add("album-page-turn");
+
+      if (albumMode === "cover") {
+        indicator.textContent = `封面（共 ${totalPages} 頁・已收集 ${totalUniqueCollected} / ${sortedSpots.length} 景點）`;
+        btnPrev.disabled = true;
+        btnNext.disabled = false;
+
+        stage.innerHTML = `
+          <div class="rounded-3xl bg-gradient-to-br from-[#1b4332] via-[#1e6f5c] to-[#2c3e50] text-amber-50 p-7 sm:p-12 shadow-xl border border-amber-200/30 max-w-4xl mx-auto">
+            <div class="border border-amber-300/40 rounded-2xl p-6 sm:p-10 text-center space-y-5 bg-black/15">
+              <div class="inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs tracking-widest font-semibold">
+                FORMOSA TRAVELOGUE COLLECTOR ALBUM
+              </div>
+              <h2 class="font-serif-tc text-3xl sm:text-5xl font-black tracking-wider text-amber-200 drop-shadow">
+                臺灣景點收藏集卡冊
+              </h2>
+              <p class="text-xs sm:text-base text-emerald-100/90 max-w-xl mx-auto leading-relaxed">
+                每頁收錄 9 處臺灣景點（第 1 頁 TW-001～TW-009、第 2 頁 TW-010～TW-018 以此類推）。<br />
+                若同一景點擁有多種稀有度，集卡冊將自動呈現你所持有的<strong>最高等級</strong>遊戲王 5:7 卡面！
+              </p>
+
+              <div class="grid grid-cols-3 gap-3 max-w-md mx-auto pt-2 text-center">
+                <div class="p-3 rounded-2xl bg-white/10">
+                  <div class="text-[11px] text-amber-200/80">景點總數</div>
+                  <div class="text-xl font-black text-white tabular-nums">${sortedSpots.length}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10">
+                  <div class="text-[11px] text-amber-200/80">已解鎖景點</div>
+                  <div class="text-xl font-black text-amber-300 tabular-nums">${totalUniqueCollected}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10">
+                  <div class="text-[11px] text-amber-200/80">集卡冊頁數</div>
+                  <div class="text-xl font-black text-white tabular-nums">${totalPages} 頁</div>
+                </div>
+              </div>
+
+              <div class="pt-3">
+                <button
+                  id="btnOpenAlbumPages"
+                  type="button"
+                  class="px-7 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-sm sm:text-base shadow-lg active:scale-[0.98] transition cursor-pointer"
+                >
+                  翻開集卡冊（前往第 1 頁） →
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("btnOpenAlbumPages")?.addEventListener("click", () => {
+          albumMode = "page";
+          albumPageIndex = 0;
+          renderAlbum();
+        });
+        return;
+      }
+
+      const step = albumSpread === "double" ? 2 : 1;
+      const pagesToShow = [albumPageIndex];
+      if (albumSpread === "double" && albumPageIndex + 1 < totalPages) {
+        pagesToShow.push(albumPageIndex + 1);
+      }
+
+      const spreadLabel = albumSpread === "double" ? "雙頁對開" : "單頁";
+      const pageLabels = pagesToShow.map((p) => `第 ${p + 1} 頁`).join(" / ");
+      indicator.textContent = `[${spreadLabel}] ${pageLabels}（共 ${totalPages} 頁・已建檔 ${sortedSpots.length} / ${ALBUM_TOTAL_CAPACITY} 格）`;
+      btnPrev.disabled = false;
+      btnNext.disabled = albumPageIndex + step >= totalPages;
+
+      const gridColsClass = pagesToShow.length === 2 ? "grid-cols-1 xl:grid-cols-2 gap-6" : "grid-cols-1 max-w-4xl mx-auto";
+
+      stage.innerHTML = `
+        <div class="grid ${gridColsClass}">
+          ${pagesToShow.map((pageIdx) => renderSingleAlbumPage(pageIdx, sortedSpots)).join("")}
+        </div>
+      `;
+    }
+
+    function renderSingleAlbumPage(pageIdx, sortedSpots) {
+      const startSlot = pageIdx * 9;
+      const rangeStartNum = String(startSlot + 1).padStart(3, "0");
+      const rangeEndNum = String(startSlot + 9).padStart(3, "0");
+
+      const spotsByNum = new Map();
+      sortedSpots.forEach((s) => {
+        const num = parseSpotNumber(s.id);
+        if (!spotsByNum.has(num)) spotsByNum.set(num, s);
+      });
+
+      const slotsHtml = [];
+      for (let i = 0; i < 9; i++) {
+        const slotIndex = startSlot + i;
+        const slotNumber = slotIndex + 1;
+        const defaultSlotId = `TW-${String(slotNumber).padStart(3, "0")}`;
+        const spot = spotsByNum.get(slotNumber) || sortedSpots[slotIndex] || null;
+
+        if (!spot) {
+          slotsHtml.push(`
+            <div class="rounded-2xl border-2 border-dashed border-stone-300/80 bg-[#f7f4ec] p-3 min-h-[210px] flex flex-col items-center justify-between text-center select-none">
+              <span class="text-[11px] font-mono font-semibold text-stone-400">${defaultSlotId}</span>
+              <div class="flex flex-col items-center my-auto">
+                <div class="w-9 h-9 rounded-full bg-stone-200/80 text-stone-400 flex items-center justify-center text-base font-black mb-1">?</div>
+                <span class="text-xs font-semibold text-stone-500">尚未抽到的卡</span>
+                <span class="text-[10px] text-stone-400 mt-0.5">第 ${slotNumber} 格・待收錄</span>
+              </div>
+              <span class="text-[10px] text-stone-400">空卡槽</span>
+            </div>
+          `);
+          continue;
+        }
+
+        const highestRarity = getHighestOwnedRarity(spot.id);
+        const ownedList = getOwnedRaritiesForSpot(spot.id);
+
+        if (!highestRarity) {
+          slotsHtml.push(`
+            <div class="rounded-2xl border-2 border-dashed border-stone-300/90 bg-[#f6f2e9] p-3 min-h-[210px] flex flex-col items-center justify-between text-center select-none">
+              <span class="text-[11px] font-mono text-stone-400">${escapeHtml(spot.id)}</span>
+              <div class="flex flex-col items-center my-auto">
+                <div class="w-9 h-9 rounded-full bg-stone-200/80 text-stone-400 flex items-center justify-center text-base font-black mb-1">?</div>
+                <span class="text-xs font-semibold text-stone-500">${escapeHtml(spot.name)}</span>
+                <span class="text-[10px] text-amber-700/80 mt-0.5">尚未抽到的卡</span>
+              </div>
+              <span class="text-[10px] text-stone-400">${escapeHtml(spot.city)}</span>
+            </div>
+          `);
+        } else {
+          const effPower = getEffectivePower(spot.power, highestRarity);
+          slotsHtml.push(`
+            <div class="rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2 flex flex-col items-center justify-between gap-1.5">
+              <div class="w-full flex items-center justify-between px-1 text-[10px]">
+                <span class="font-semibold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded">
+                  最高 ${highestRarity}（${ownedList.join("/")}）
+                </span>
+                <button
+                  type="button"
+                  onclick="openCardDetail('${escapeAttr(spot.id)}', '${highestRarity}')"
+                  class="font-semibold text-stone-600 hover:text-stone-900 underline cursor-pointer"
+                >
+                  放大
+                </button>
+              </div>
+              <div class="ygo-card-slot">
+                <div class="ygo-card-scaler scale-album">
+                  ${renderYgoCardHtml(spot, highestRarity, { flippable: true, displayPower: effPower })}
+                </div>
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      return `
+        <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between border-b border-[#efe9dc] pb-2.5 mb-4">
+            <h3 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">
+              第 ${pageIdx + 1} 頁 <span class="text-xs sm:text-sm font-normal text-stone-500 ml-1">（TW-${rangeStartNum} ～ TW-${rangeEndNum}）</span>
+            </h3>
+            <span class="text-xs font-mono text-stone-400">3×3 九宮格</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${slotsHtml.join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function initLibraryFilters() {
+      const chipsWrap = document.getElementById("categoryFilterChips");
+      const allCats = ["ALL", ...CATEGORIES];
+      chipsWrap.innerHTML = allCats.map((cat) => {
+        const label = cat === "ALL" ? "全部 7 大分類" : cat;
+        const active = libCategory === cat;
+        return `
+          <button
+            type="button"
+            data-cat="${escapeAttr(cat)}"
+            class="lib-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+              active
+                ? "bg-[#1e6f5c] text-white border-[#1e6f5c]"
+                : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-300"
+            }"
+          >
+            ${escapeHtml(label)}
+          </button>
+        `;
+      }).join("");
+
+      chipsWrap.querySelectorAll(".lib-cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          libCategory = btn.getAttribute("data-cat");
+          libPage = 1;
+          initLibraryFilters();
+          renderLibrary();
+        });
+      });
+
+      const citySelect = document.getElementById("filterCity");
+      const cities = Array.from(new Set(spots.map((s) => s.city))).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+      const prevCity = citySelect.value;
+      citySelect.innerHTML = `<option value="ALL">全部城市（${cities.length}）</option>` + cities.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("");
+      if (cities.includes(prevCity) || prevCity === "ALL") {
+        citySelect.value = prevCity;
+      } else {
+        libCity = "ALL";
+        citySelect.value = "ALL";
+      }
+    }
+
+    function getFilteredAndSortedLibrarySpots() {
+      const filtered = spots.filter((spot) => {
+        if (libCategory !== "ALL" && spot.category !== libCategory) return false;
+        if (libCity !== "ALL" && spot.city !== libCity) return false;
+
+        const highest = getHighestOwnedRarity(spot.id);
+        if (libOwned === "OWNED" && !highest) return false;
+        if (libOwned === "UNOWNED" && highest) return false;
+
+        return true;
+      });
+
+      const dir = libSortDir === "asc" ? 1 : -1;
+
+      filtered.sort((a, b) => {
+        let cmp = 0;
+        switch (libSortField) {
+          case "power": {
+            const pA = getEffectivePower(a.power, getHighestOwnedRarity(a.id) || "N");
+            const pB = getEffectivePower(b.power, getHighestOwnedRarity(b.id) || "N");
+            cmp = pA - pB;
+            break;
+          }
+          case "city":
+            cmp = a.city.localeCompare(b.city, "zh-Hant") || parseSpotNumber(a.id) - parseSpotNumber(b.id);
+            break;
+          case "lng":
+            cmp = a.coordinates.lng - b.coordinates.lng;
+            break;
+          case "lat":
+            cmp = a.coordinates.lat - b.coordinates.lat;
+            break;
+          case "id":
+          default:
+            cmp = parseSpotNumber(a.id) - parseSpotNumber(b.id) || a.id.localeCompare(b.id);
+            break;
+        }
+        return cmp * dir;
+      });
+
+      return filtered;
+    }
+
+    function renderLibrary() {
+      const list = getFilteredAndSortedLibrarySpots();
+      const totalItems = list.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / LIB_PAGE_SIZE));
+      if (libPage > totalPages) libPage = totalPages;
+      if (libPage < 1) libPage = 1;
+
+      const startIdx = (libPage - 1) * LIB_PAGE_SIZE;
+      const pageItems = list.slice(startIdx, startIdx + LIB_PAGE_SIZE);
+
+      document.getElementById("libraryResultCount").textContent = `共 ${totalItems} 筆結果`;
+      document.getElementById("libraryPageInfo").textContent = `第 ${libPage} / ${totalPages} 頁（每頁最多 10 張）`;
+      document.getElementById("btnLibPrev").disabled = libPage <= 1;
+      document.getElementById("btnLibNext").disabled = libPage >= totalPages;
+
+      const grid = document.getElementById("libraryGrid");
+      if (pageItems.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-12 text-center text-stone-500 bg-[#fffdf9] border border-[#e4dccb] rounded-2xl text-sm">
+            目前篩選條件下沒有符合的景點卡片。
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = pageItems.map((spot) => {
+        const highest = getHighestOwnedRarity(spot.id);
+        const ownedList = getOwnedRaritiesForSpot(spot.id);
+        const displayRarity = highest || "N";
+        const effPower = getEffectivePower(spot.power, displayRarity);
+
+        return `
+          <div class="rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2.5 flex flex-col items-center justify-between gap-2 ${highest ? "" : "opacity-80"}">
+            <div class="w-full flex items-center justify-between px-1 text-[10px]">
+              ${
+                highest
+                  ? `<span class="px-2 py-0.5 rounded-full font-black rarity-badge-${highest}">已收 ${ownedList.join("/")}</span>`
+                  : `<span class="px-2 py-0.5 rounded-full font-semibold bg-stone-200 text-stone-600">未持有</span>`
+              }
+              <button
+                type="button"
+                onclick="openCardDetail('${escapeAttr(spot.id)}', '${displayRarity}')"
+                class="font-semibold text-stone-600 hover:text-stone-900 underline cursor-pointer"
+              >
+                詳情與翻面
+              </button>
+            </div>
+
+            <div class="ygo-card-slot">
+              <div class="ygo-card-scaler scale-grid">
+                ${renderYgoCardHtml(spot, displayRarity, { flippable: true, displayPower: effPower })}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.toggleModalCardFlip = function(sceneId) {
+      const el = document.getElementById(sceneId);
+      if (el) el.classList.toggle("is-flipped");
+    };
+
+    window.openCardDetail = function(spotId, focusRarity = "N") {
+      const spot = spots.find((s) => s.id === spotId);
+      if (!spot) return;
+
+      const ownedList = getOwnedRaritiesForSpot(spot.id);
+      const modal = document.getElementById("cardModal");
+      const content = document.getElementById("cardModalContent");
+      const modalSceneId = "modalYgoCardScene";
+
+      const rarityChipsHtml = RARITY_ORDER.map((r) => {
+        const isOwned = ownedList.includes(r);
+        const effP = getEffectivePower(spot.power, r);
+        return `
+          <div class="p-2.5 rounded-xl border ${isOwned ? "border-emerald-300 bg-emerald-50/60" : "border-stone-200 bg-stone-50 opacity-65"} flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${r}">${r}</span>
+              <span class="text-[10px] font-bold ${isOwned ? "text-emerald-700" : "text-stone-400"}">
+                ${isOwned ? "已持有 (1/1)" : "未獲得"}
+              </span>
+            </div>
+            <div class="mt-1.5 text-xs font-bold text-stone-800 tabular-nums">戰力 ${effP}</div>
+            <div class="text-[10px] text-stone-500">分解 +${RARITY_CONFIG[r].dismantleCoins} 金幣</div>
+          </div>
+        `;
+      }).join("");
+
+      content.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          <div class="md:col-span-6 flex flex-col items-center gap-2.5">
+            ${renderYgoCardHtml(spot, focusRarity, { flippable: true, sceneId: modalSceneId })}
+            <button
+              type="button"
+              onclick="toggleModalCardFlip('${modalSceneId}')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 transition cursor-pointer"
+            >
+              翻轉卡面 / FORMOSA ARCHIVE 卡背
+            </button>
+          </div>
+
+          <div class="md:col-span-6 space-y-3">
+            <div class="flex flex-wrap items-center gap-1.5 pr-6">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-stone-100 text-stone-700">${escapeHtml(spot.id)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">${escapeHtml(spot.category)}</span>
+              <span class="text-xs text-stone-500">${escapeHtml(spot.city)} ${escapeHtml(spot.district)}</span>
+            </div>
+
+            <h3 class="font-serif-tc text-xl sm:text-2xl font-black text-stone-900">${escapeHtml(spot.name)}</h3>
+
+            <p class="text-xs text-stone-700 leading-relaxed bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
+              ${escapeHtml(spot.description)}
+            </p>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+                <div class="text-stone-500">基礎戰力</div>
+                <div class="text-base font-black text-stone-900 mt-0.5 tabular-nums">${spot.power}</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-sky-50/70 border border-sky-200/70">
+                <div class="text-stone-500">地理座標</div>
+                <div class="text-[11px] font-mono font-bold text-stone-800 mt-1 tabular-nums">
+                  ${spot.coordinates.lat.toFixed(4)}°N, ${spot.coordinates.lng.toFixed(4)}°E
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold text-stone-800 mb-1.5">四階稀有度收集狀態</div>
+              <div class="grid grid-cols-2 gap-2">
+                ${rarityChipsHtml}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    function closeCardModal() {
+      const modal = document.getElementById("cardModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function openImportModal() {
+      document.getElementById("importFeedback").innerHTML = "";
+      const modal = document.getElementById("importModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeImportModal() {
+      const modal = document.getElementById("importModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function applyImportedSpots(nextSpots, bannerInfo = null) {
+      spots = nextSpots;
+      saveSpotsDataset(spots);
+      albumPageIndex = 0;
+      libPage = 1;
+      libCity = "ALL";
+      initLibraryFilters();
+      renderAll();
+      if (bannerInfo) {
+        showBanner(bannerInfo);
+      }
+    }
+
+    function handleImportJson() {
+      const rawText = document.getElementById("jsonTextarea").value.trim();
+      const feedback = document.getElementById("importFeedback");
+
+      if (!rawText) {
+        feedback.innerHTML = `<span class="text-rose-600 font-semibold">請先選擇 JSON 檔案或貼上 JSON 內容。</span>`;
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(rawText);
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : null);
+        if (!arr || arr.length === 0) {
+          throw new Error("JSON 必須是非空的景點陣列（或包含非空 cards 陣列）。");
+        }
+
+        const normalized = arr.map((item, idx) => normalizeSpot(item, idx));
+        closeImportModal();
+        applyImportedSpots(normalized, {
+          type: "daily",
+          title: "JSON 景點資料匯入成功！",
+          text: `已載入 ${spots.length} 筆臺灣景點資料，抽卡池、集卡冊與卡牌總覽皆已同步更新。`
+        });
+      } catch (err) {
+        feedback.innerHTML = `<span class="text-rose-600 font-semibold">JSON 解析失敗：${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    function openDebugModal() {
+      const box = document.getElementById("loginStatusBox");
+      box.innerHTML = `
+        <div><strong>目前金幣：</strong>${player.coins} 金幣</div>
+        <div><strong>首次登入已領取：</strong>${player.isFirstLoginDone ? "是（+200）" : "否"}</div>
+        <div><strong>最後登入日期：</strong>${player.lastLoginDate || "無"}（今日：${getTodayDateString()}）</div>
+        <div><strong>已持有卡片款數：</strong>${Object.keys(player.ownedCards).length} 張</div>
+      `;
+      const modal = document.getElementById("debugModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeDebugModal() {
+      const modal = document.getElementById("debugModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderHudAndStats() {
+      document.getElementById("hudCoins").textContent = player.coins.toLocaleString();
+      const uniqueOwnedCount = Object.keys(player.ownedCards).length;
+      const maxPossibleCards = spots.length * RARITY_ORDER.length;
+      document.getElementById("hudOwnedCount").textContent = `${uniqueOwnedCount} / ${maxPossibleCards}`;
+
+      document.getElementById("poolSpotCount").textContent = spots.length;
+      document.getElementById("statTotalPulls").textContent = player.totalPulls;
+      document.getElementById("statUniqueCards").textContent = uniqueOwnedCount;
+      document.getElementById("statRefundTotal").textContent = `+${player.totalRefundCoins}`;
+      document.getElementById("refundBadge").textContent = `累計 +${player.totalRefundCoins} 金幣`;
+
+      document.getElementById("btnPullOne").disabled = player.coins < 10 || spots.length === 0;
+      document.getElementById("btnPullTen").disabled = player.coins < 100 || spots.length === 0;
+
+      const histEl = document.getElementById("dismantleHistoryList");
+      if (player.dismantleHistory.length === 0) {
+        histEl.innerHTML = `<p class="text-stone-400 py-4 text-center">尚無重複卡片被自動分解</p>`;
+      } else {
+        histEl.innerHTML = player.dismantleHistory.slice(0, 12).map((h) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/70">
+            <div class="truncate pr-2">
+              <span class="font-mono text-stone-400">${escapeHtml(h.spotId)}</span>
+              <span class="font-semibold text-stone-800 ml-1">${escapeHtml(h.spotName)}</span>
+              <span class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold rarity-badge-${h.rarity}">${h.rarity}</span>
+            </div>
+            <span class="font-bold text-amber-700 shrink-0 tabular-nums">+${h.refund} 金幣</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderAll() {
+      renderHudAndStats();
+      if (activeTab === "album") renderAlbum();
+      if (activeTab === "library") renderLibrary();
+    }
+
+    function showBanner({ type, title, text }) {
+      const container = document.getElementById("bannerContainer");
+      const palette = type === "warn"
+        ? "bg-rose-50 border-rose-300 text-rose-900"
+        : "bg-amber-50 border-amber-300 text-amber-950";
+
+      container.innerHTML = `
+        <div class="rounded-2xl border ${palette} px-4 py-3 shadow-xs flex items-start justify-between gap-3 animate-card-in">
+          <div class="text-xs sm:text-sm">
+            <strong class="font-bold">${escapeHtml(title)}</strong>
+            <span class="ml-1.5">${escapeHtml(text)}</span>
+          </div>
+          <button type="button" onclick="this.parentElement.parentElement.innerHTML=''" class="text-xs font-bold opacity-60 hover:opacity-100 cursor-pointer">✕</button>
+        </div>
+      `;
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const isTarget = btn.getAttribute("data-tab") === tabName;
+        btn.className = isTarget
+          ? "tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer"
+          : "tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer";
+      });
+
+      document.getElementById("tab-gacha").classList.toggle("hidden", tabName !== "gacha");
+      document.getElementById("tab-album").classList.toggle("hidden", tabName !== "album");
+      document.getElementById("tab-library").classList.toggle("hidden", tabName !== "library");
+
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      initLibraryFilters();
+      renderHudAndStats();
+
+      if (loginBannerMessage) {
+        showBanner(loginBannerMessage);
+      }
+
+      const externalResult = await fetchExternalCardsJson();
+      if (externalResult.ok) {
+        spots = externalResult.spots;
+        saveSpotsDataset(spots);
+        initLibraryFilters();
+        renderAll();
+        console.log(`已綁定 ${CARDS_JSON_URL}，共載入 ${spots.length} 筆景點。`);
+      } else {
+        console.info(`未載入外部 ${CARDS_JSON_URL}（${externalResult.reason}），目前使用本地暫存或預設卡池（${spots.length} 筆）。`);
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+      });
+
+      document.getElementById("btnPullOne").addEventListener("click", () => performGachaPull(1));
+      document.getElementById("btnPullTen").addEventListener("click", () => performGachaPull(10));
+
+      document.addEventListener("click", (e) => {
+        const target = e.target.closest("#btnAlbumCover, #btnAlbumPrev, #btnAlbumNext, #btnAlbumJumpPage, #btnSpreadSingle, #btnSpreadDouble");
+        if (!target) return;
+
+        if (target.id === "btnAlbumJumpPage") {
+          const input = document.getElementById("albumJumpPageInput");
+          const totalPages = getTotalAlbumPages();
+          const parsedPage = parseInt(input?.value || "1", 10);
+          const safePage = Number.isFinite(parsedPage) ? Math.min(totalPages, Math.max(1, parsedPage)) : 1;
+          albumMode = "page";
+          albumPageIndex = safePage - 1;
+          if (input) input.value = String(safePage);
+          renderAlbum();
+          return;
+        }
+
+        if (target.id === "btnAlbumCover") {
+          albumMode = "cover";
+          albumPageIndex = 0;
+          renderAlbum();
+          return;
+        }
+
+        if (target.id === "btnAlbumPrev") {
+          if (albumMode !== "page") return;
+          const step = albumSpread === "double" ? 2 : 1;
+          if (albumPageIndex - step < 0) {
+            albumMode = "cover";
+            albumPageIndex = 0;
+          } else {
+            albumPageIndex -= step;
+          }
+          renderAlbum();
+          return;
+        }
+
+        if (target.id === "btnAlbumNext") {
+          const totalPages = getTotalAlbumPages();
+          const step = albumSpread === "double" ? 2 : 1;
+          if (albumMode === "cover") {
+            albumMode = "page";
+            albumPageIndex = 0;
+            renderAlbum();
+          } else if (albumPageIndex + step < totalPages) {
+            albumPageIndex += step;
+            renderAlbum();
+          }
+          return;
+        }
+
+        if (target.id === "btnSpreadSingle") {
+          albumSpread = "single";
+          if (albumMode === "cover") {
+            albumMode = "page";
+            albumPageIndex = 0;
+          }
+          renderAlbum();
+          return;
+        }
+
+        if (target.id === "btnSpreadDouble") {
+          albumSpread = "double";
+          if (albumMode === "cover") {
+            albumMode = "page";
+            albumPageIndex = 0;
+          }
+          renderAlbum();
+          return;
+        }
+
+        if (target.id === "btnAlbumAddSampleSpots") {
+          const sampleExtra = [
+            { id: "TW-010", name: "淡水紅毛城", category: "歷史古蹟", coordinates: { lat: 25.1788, lng: 121.4326 }, city: "新北市", district: "淡水區", power: 860, image: "", description: "俯瞰淡水河口的百年紅磚古堡，見證北臺灣海防歷史。" },
+            { id: "TW-011", name: "國立臺灣博物館", category: "博物展館", coordinates: { lat: 25.0427, lng: 121.5150 }, city: "臺北市", district: "中正區", power: 895, image: "", description: "坐落於二二八和平公園內的古典柱式博物館。" },
+            { id: "TW-012", name: "阿里山祝山觀日", category: "自然景觀", coordinates: { lat: 23.5119, lng: 120.8266 }, city: "嘉義縣", district: "阿里山鄉", power: 950, image: "", description: "迎著玉山群峰曙光與雲海的經典高山景致。" },
+            { id: "TW-013", name: "鹿港龍山寺", category: "宗廟建築", coordinates: { lat: 24.0548, lng: 120.4316 }, city: "彰化縣", district: "鹿港鎮", power: 915, image: "", description: "格局宏偉的清代古剎，藻井與木雕工藝極具代表性。" },
+            { id: "TW-014", name: "華山1914文創園區", category: "文創景點", coordinates: { lat: 25.0442, lng: 121.5294 }, city: "臺北市", district: "中正區", power: 845, image: "", description: "由舊酒廠改造的藝文展演與創意市集基地。" },
+            { id: "TW-015", name: "安平老街", category: "老街市集", coordinates: { lat: 23.0005, lng: 120.1656 }, city: "臺南市", district: "安平區", power: 820, image: "", description: "臺灣最早形成的老街之一，巷弄美食與古厝交織。" },
+            { id: "TW-016", name: "大安森林公園", category: "公眾場域", coordinates: { lat: 25.0330, lng: 121.5356 }, city: "臺北市", district: "大安區", power: 850, image: "", description: "都會區綠肺與生態池棲地，四季鳥況與林蔭豐富。" },
+            { id: "TW-017", name: "鼻頭角稜谷步道", category: "自然景觀", coordinates: { lat: 25.1243, lng: 121.9154 }, city: "新北市", district: "瑞芳區", power: 905, image: "", description: "沿岬角海崖蜿蜒而行的山海步道，視野遼闊。" },
+            { id: "TW-018", name: "鶯歌陶瓷博物館", category: "博物展館", coordinates: { lat: 24.9493, lng: 121.3518 }, city: "新北市", district: "鶯歌區", power: 875, image: "", description: "以清水模與鋼骨架構展現臺灣陶藝傳承的展館。" }
+          ];
+          const existingIds = new Set(spots.map((s) => s.id));
+          const merged = [...spots];
+          sampleExtra.forEach((item, idx) => {
+            if (!existingIds.has(item.id)) merged.push(normalizeSpot(item, merged.length + idx));
+          });
+          applyImportedSpots(merged, {
+            type: "daily",
+            title: "已補齊測試景點至 " + merged.length + " 筆！",
+            text: "集卡冊現已具備至少 2 頁（TW-001～TW-018），可測試下一頁與雙頁對開。"
+          });
+          albumMode = "page";
+          albumPageIndex = 0;
+          renderAlbum();
+        }
+      });
+
+      document.getElementById("filterCity").addEventListener("change", (e) => {
+        libCity = e.target.value;
+        libPage = 1;
+        renderLibrary();
+      });
+
+      document.getElementById("filterOwned").addEventListener("change", (e) => {
+        libOwned = e.target.value;
+        libPage = 1;
+        renderLibrary();
+      });
+
+      document.getElementById("sortField").addEventListener("change", (e) => {
+        libSortField = e.target.value;
+        libPage = 1;
+        renderLibrary();
+      });
+
+      document.getElementById("sortDirection").addEventListener("change", (e) => {
+        libSortDir = e.target.value;
+        libPage = 1;
+        renderLibrary();
+      });
+
+      document.getElementById("btnLibPrev").addEventListener("click", () => {
+        if (libPage > 1) {
+          libPage -= 1;
+          renderLibrary();
+        }
+      });
+
+      document.getElementById("btnLibNext").addEventListener("click", () => {
+        const totalPages = Math.max(1, Math.ceil(getFilteredAndSortedLibrarySpots().length / LIB_PAGE_SIZE));
+        if (libPage < totalPages) {
+          libPage += 1;
+          renderLibrary();
+        }
+      });
+
+      document.getElementById("btnCloseCardModal").addEventListener("click", closeCardModal);
+      document.getElementById("cardModal").addEventListener("click", (e) => {
+        if (e.target.id === "cardModal") closeCardModal();
+      });
+
+      document.getElementById("btnOpenImport").addEventListener("click", openImportModal);
+      document.getElementById("btnCloseImportModal").addEventListener("click", closeImportModal);
+      document.getElementById("importModal").addEventListener("click", (e) => {
+        if (e.target.id === "importModal") closeImportModal();
+      });
+      document.getElementById("btnConfirmImport").addEventListener("click", handleImportJson);
+      document.getElementById("btnLoadSampleFormat").addEventListener("click", () => {
+        document.getElementById("jsonTextarea").value = JSON.stringify(spots.slice(0, 3), null, 2);
+      });
+      document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          document.getElementById("jsonTextarea").value = String(ev.target?.result || "");
+        };
+        reader.readAsText(file, "utf-8");
+      });
+
+      document.getElementById("btnOpenDebug").addEventListener("click", openDebugModal);
+      document.getElementById("btnCloseDebugModal").addEventListener("click", closeDebugModal);
+      document.getElementById("debugModal").addEventListener("click", (e) => {
+        if (e.target.id === "debugModal") closeDebugModal();
+      });
+
+      document.getElementById("btnSimNextDayLogin").addEventListener("click", () => {
+        player.coins += 20;
+        player.lastLoginDate = getTodayDateString();
+        savePlayerState(player);
+        renderHudAndStats();
+        closeDebugModal();
+        showBanner({
+          type: "daily",
+          title: "模擬隔天登入成功！",
+          text: "已發放每日登入獎勵 +20 金幣。"
+        });
+      });
+
+      document.getElementById("btnSimFirstLogin").addEventListener("click", () => {
+        const fresh = createDefaultPlayerState();
+        fresh.coins = 200;
+        fresh.isFirstLoginDone = true;
+        fresh.lastLoginDate = getTodayDateString();
+        Object.assign(player, fresh);
+        savePlayerState(player);
+        renderAll();
+        closeDebugModal();
+        showBanner({
+          type: "first",
+          title: "已重設並模擬首次登入！",
+          text: "已清空先前收藏並發放首次登入 +200 金幣。"
+        });
+      });
+
+      document.getElementById("btnResetAllData").addEventListener("click", async () => {
+        localStorage.removeItem(STORAGE_KEYS.STATE);
+        localStorage.removeItem(STORAGE_KEYS.CARDS);
+
+        const ext = await fetchExternalCardsJson();
+        spots = ext.ok ? ext.spots : INITIAL_SPOTS.map((item, idx) => normalizeSpot(item, idx));
+
+        const fresh = createDefaultPlayerState();
+        fresh.coins = 200;
+        fresh.isFirstLoginDone = true;
+        fresh.lastLoginDate = getTodayDateString();
+        Object.assign(player, fresh);
+        savePlayerState(player);
+        initLibraryFilters();
+        renderAll();
+        closeDebugModal();
+        showBanner({
+          type: "first",
+          title: "本地存檔已完整重置",
+          text: `已重新載入 ${spots.length} 筆景點與初始首次登入 200 金幣。`
+        });
+      });
+    });
+  </script>
+</body>
+</html>
