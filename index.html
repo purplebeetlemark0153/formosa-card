@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>臺灣景點抽卡與收集系統（遊戲王 5:7 卡面整合版）</title>
+  <title>福爾摩沙，地景抽卡（遊戲王 5:7 卡面整合版）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -627,10 +627,10 @@
         </div>
         <div>
           <h1 class="font-serif-tc font-bold text-base sm:text-xl tracking-wide text-stone-900 leading-tight">
-            臺灣景點抽卡與收集系統
+            福爾摩沙，地景抽卡
           </h1>
           <p class="text-[11px] sm:text-xs text-stone-500">
-            探索島嶼地景 · 遊戲王 5:7 典藏卡面 · 綁定 taiwan-cards.json
+            探索島嶼地景 · 收集典藏卡牌
           </p>
         </div>
       </div>
@@ -702,7 +702,7 @@
                 島嶼巡禮卡池・常駐開放
               </span>
               <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
-                臺灣風物尋寶抽卡
+                臺灣地景抽卡
               </h2>
             </div>
             <div class="text-right text-xs text-stone-500">
@@ -761,9 +761,9 @@
               </h3>
               <ul class="space-y-1.5 text-stone-600">
                 <li class="flex justify-between"><span><strong class="text-stone-700">N</strong> 普通旅記</span><span class="font-semibold tabular-nums">55%</span></li>
-                <li class="flex justify-between"><span><strong class="text-teal-700">R</strong> 精選風貌</span><span class="font-semibold tabular-nums">28%</span></li>
-                <li class="flex justify-between"><span><strong class="text-violet-700">SR</strong> 秘境珍藏</span><span class="font-semibold tabular-nums">13%</span></li>
-                <li class="flex justify-between"><span><strong class="text-amber-700">UR</strong> 島嶼傳說</span><span class="font-semibold tabular-nums">4%</span></li>
+                <li class="flex justify-between"><span><strong class="text-teal-700">R</strong> 精選風貌</span><span class="font-semibold tabular-nums">40%</span></li>
+                <li class="flex justify-between"><span><strong class="text-violet-700">SR</strong> 秘境珍藏</span><span class="font-semibold tabular-nums">4%</span></li>
+                <li class="flex justify-between"><span><strong class="text-amber-700">UR</strong> 島嶼傳說</span><span class="font-semibold tabular-nums">1%</span></li>
               </ul>
             </div>
 
@@ -801,7 +801,7 @@
             </div>
 
             <div class="mt-4 pt-4 border-t border-stone-200/70 text-xs text-stone-600 space-y-2 leading-relaxed">
-              <p><strong class="text-stone-800">5:7 典藏卡面：</strong>點擊任一張卡片可開啟放大詳情與 3D 翻轉卡背（<span class="font-semibold">FORMOSA ARCHIVE</span>）。</p>
+              <p><strong class="text-stone-800">5:7 典藏卡面：</strong>點擊任一張卡片可開啟放大詳情</p>
               <p><strong class="text-stone-800">登入獎勵：</strong>首次登入贈送 <strong>200 金幣</strong>，之後每日登入贈送 <strong>20 金幣</strong>。</p>
             </div>
           </div>
@@ -1098,9 +1098,9 @@
 
     const RARITY_CONFIG = {
       N:  { label: "N",  name: "普通旅記", weight: 55, dismantleCoins: 1,  powerMult: 1.0 },
-      R:  { label: "R",  name: "精選風貌", weight: 28, dismantleCoins: 2,  powerMult: 1.25 },
-      SR: { label: "SR", name: "秘境珍藏", weight: 13, dismantleCoins: 10, powerMult: 1.6 },
-      UR: { label: "UR", name: "島嶼傳說", weight: 4,  dismantleCoins: 20, powerMult: 2.1 }
+      R:  { label: "R",  name: "精選風貌", weight: 40, dismantleCoins: 2,  powerMult: 1.25 },
+      SR: { label: "SR", name: "秘境珍藏", weight: 4, dismantleCoins: 10, powerMult: 1.6 },
+      UR: { label: "UR", name: "島嶼傳說", weight: 1,  dismantleCoins: 20, powerMult: 2.1 }
     };
 
     const STORAGE_KEYS = {
