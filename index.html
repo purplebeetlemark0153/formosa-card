@@ -936,7 +936,7 @@
               卡牌總覽清單（每頁 10 張・無翻頁與留白）
             </h2>
             <p class="text-xs text-stone-500 mt-0.5">
-              可依編號、戰力、城市、經緯度排序，並可依 7 大分類與城市篩選全部景點卡片。
+              僅顯示你已抽到的卡片，可依編號、戰力、城市、經緯度排序，並依 7 大分類、城市與稀有度篩選。
             </p>
           </div>
           <div id="libraryResultCount" class="text-xs sm:text-sm font-bold text-[#1e6f5c] bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full tabular-nums">
@@ -958,11 +958,13 @@
           </div>
 
           <div>
-            <label for="filterOwned" class="block text-xs font-semibold text-stone-600 mb-1">持有狀態</label>
-            <select id="filterOwned" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]">
-              <option value="ALL">顯示全部卡片（含未持有）</option>
-              <option value="OWNED">僅顯示已持有卡片</option>
-              <option value="UNOWNED">僅顯示尚未收集卡片</option>
+            <label for="filterRarity" class="block text-xs font-semibold text-stone-600 mb-1">最高稀有度篩選</label>
+            <select id="filterRarity" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]">
+              <option value="ALL">全部已持有稀有度</option>
+              <option value="N">最高持有 N</option>
+              <option value="R">最高持有 R</option>
+              <option value="SR">最高持有 SR</option>
+              <option value="UR">最高持有 UR</option>
             </select>
           </div>
 
@@ -1303,7 +1305,7 @@
 
     let libCategory = "ALL";
     let libCity = "ALL";
-    let libOwned = "ALL";
+    let libRarity = "ALL";
     let libSortField = "id";
     let libSortDir = "asc";
     let libPage = 1;
@@ -1537,6 +1539,7 @@
       }
 
       savePlayerState(player);
+      initLibraryFilters();
       renderPullResults(results, { count, cost, newCount, dismantledCount, refundedThisPull });
       renderAll();
     }
@@ -1825,7 +1828,8 @@
       });
 
       const citySelect = document.getElementById("filterCity");
-      const cities = Array.from(new Set(spots.map((s) => s.city))).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+      const ownedSpots = spots.filter((s) => getHighestOwnedRarity(s.id) !== null);
+      const cities = Array.from(new Set(ownedSpots.map((s) => s.city))).sort((a, b) => a.localeCompare(b, "zh-Hant"));
       const prevCity = citySelect.value;
       citySelect.innerHTML = `<option value="ALL">全部城市（${cities.length}）</option>` + cities.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("");
       if (cities.includes(prevCity) || prevCity === "ALL") {
@@ -1838,12 +1842,11 @@
 
     function getFilteredAndSortedLibrarySpots() {
       const filtered = spots.filter((spot) => {
+        const highest = getHighestOwnedRarity(spot.id);
+        if (!highest) return false;
         if (libCategory !== "ALL" && spot.category !== libCategory) return false;
         if (libCity !== "ALL" && spot.city !== libCity) return false;
-
-        const highest = getHighestOwnedRarity(spot.id);
-        if (libOwned === "OWNED" && !highest) return false;
-        if (libOwned === "UNOWNED" && highest) return false;
+        if (libRarity !== "ALL" && highest !== libRarity) return false;
 
         return true;
       });
@@ -1896,9 +1899,14 @@
 
       const grid = document.getElementById("libraryGrid");
       if (pageItems.length === 0) {
+        const hasAnyOwned = spots.some((s) => getHighestOwnedRarity(s.id) !== null);
         grid.innerHTML = `
           <div class="col-span-full py-12 text-center text-stone-500 bg-[#fffdf9] border border-[#e4dccb] rounded-2xl text-sm">
-            目前篩選條件下沒有符合的景點卡片。
+            ${
+              hasAnyOwned
+                ? "目前篩選條件下沒有符合的已持有卡片。"
+                : "你還沒有抽到任何卡片喔！請先前往「抽卡台」進行抽卡，抽到的卡片就會出現在這裡。"
+            }
           </div>
         `;
         return;
@@ -1907,20 +1915,15 @@
       grid.innerHTML = pageItems.map((spot) => {
         const highest = getHighestOwnedRarity(spot.id);
         const ownedList = getOwnedRaritiesForSpot(spot.id);
-        const displayRarity = highest || "N";
-        const effPower = getEffectivePower(spot.power, displayRarity);
+        const effPower = getEffectivePower(spot.power, highest);
 
         return `
-          <div class="rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2.5 flex flex-col items-center justify-between gap-2 ${highest ? "" : "opacity-80"}">
+          <div class="rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2.5 flex flex-col items-center justify-between gap-2">
             <div class="w-full flex items-center justify-between px-1 text-[10px]">
-              ${
-                highest
-                  ? `<span class="px-2 py-0.5 rounded-full font-black rarity-badge-${highest}">已收 ${ownedList.join("/")}</span>`
-                  : `<span class="px-2 py-0.5 rounded-full font-semibold bg-stone-200 text-stone-600">未持有</span>`
-              }
+              <span class="px-2 py-0.5 rounded-full font-black rarity-badge-${highest}">已收 ${ownedList.join("/")}</span>
               <button
                 type="button"
-                onclick="openCardDetail('${escapeAttr(spot.id)}', '${displayRarity}')"
+                onclick="openCardDetail('${escapeAttr(spot.id)}', '${highest}')"
                 class="font-semibold text-stone-600 hover:text-stone-900 underline cursor-pointer"
               >
                 放大詳情
@@ -2296,8 +2299,8 @@
         renderLibrary();
       });
 
-      document.getElementById("filterOwned").addEventListener("change", (e) => {
-        libOwned = e.target.value;
+      document.getElementById("filterRarity").addEventListener("change", (e) => {
+        libRarity = e.target.value;
         libPage = 1;
         renderLibrary();
       });
