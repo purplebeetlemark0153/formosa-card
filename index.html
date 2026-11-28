@@ -655,36 +655,46 @@
         >
           <span>匯入 JSON</span>
         </button>
-
-        <button
-          id="btnOpenDebug"
-          type="button"
-          class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-stone-800 hover:bg-stone-700 active:scale-[0.98] text-amber-50 transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-        >
-          <span>登入 / 重置</span>
-        </button>
       </div>
     </div>
 
     <!-- Main Section Switcher Tabs -->
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 border-t border-[#efe9dc] flex items-center gap-1 sm:gap-2 overflow-x-auto">
+    <div class="max-w-7xl mx-auto px-2 sm:px-6 border-t border-[#efe9dc] grid grid-cols-3 sm:flex sm:items-center sm:gap-2">
       <button
         data-tab="gacha"
-        class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer"
+        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer"
       >
-        ① 景點抽卡台
+        抽卡台
       </button>
       <button
         data-tab="album"
-        class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer"
+        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer"
       >
-        ② 集卡冊（封面・翻頁・九宮格）
+        集卡冊
       </button>
       <button
         data-tab="library"
-        class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer"
+        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer"
       >
-        ③ 卡牌總覽（排序・篩選・每頁10張）
+        一覽卡
+      </button>
+      <button
+        data-tab="collector"
+        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer border-t border-[#efe9dc]/80 sm:border-t-0"
+      >
+        收藏家
+      </button>
+      <button
+        data-tab="arena"
+        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer border-t border-[#efe9dc]/80 sm:border-t-0"
+      >
+        對戰室
+      </button>
+      <button
+        data-tab="traveler"
+        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer border-t border-[#efe9dc]/80 sm:border-t-0"
+      >
+        旅行者
       </button>
     </div>
   </header>
@@ -838,7 +848,18 @@
 
     <!-- ==================== TAB 2: ALBUM (集卡冊) ==================== -->
     <section id="tab-album" class="hidden space-y-5">
-      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#efe9dc] pb-3">
+          <div>
+            <h2 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">
+              典藏集卡冊（封面・翻頁・九宮格）
+            </h2>
+            <p class="text-xs text-stone-500 mt-0.5">
+              依景點編號排列，支援封面檢視、單頁或雙頁對開翻閱，每頁呈現 3×3 九宮格最高稀有度卡面。
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <button
             id="btnAlbumCover"
@@ -899,6 +920,7 @@
           >
             雙頁對開（左右各9格）
           </button>
+        </div>
         </div>
       </div>
 
@@ -987,6 +1009,54 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== TAB 4: COLLECTOR (收藏家) ==================== -->
+    <section id="tab-collector" class="hidden space-y-5">
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-6 sm:p-10 shadow-sm text-center space-y-3">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">
+          收藏家殿堂・規劃預留區
+        </span>
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
+          收藏家（稱號系統・收藏任務）
+        </h2>
+        <p class="text-xs sm:text-sm text-stone-500 max-w-lg mx-auto leading-relaxed">
+          此區域已預留為「收藏家」玩法舞台，未來將放置旅人稱號成就與各類地景收藏任務挑戰。
+        </p>
+        <div id="collectorStage" class="pt-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: ARENA (對戰室) ==================== -->
+    <section id="tab-arena" class="hidden space-y-5">
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-6 sm:p-10 shadow-sm text-center space-y-3">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-900">
+          地景競技場・規劃預留區
+        </span>
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
+          對戰室（戰力比拼・策略小遊戲）
+        </h2>
+        <p class="text-xs sm:text-sm text-stone-500 max-w-lg mx-auto leading-relaxed">
+          此區域已預留為「對戰室」玩法舞台，未來將放置運用卡片戰力、分類屬性與縣市加乘的對戰小遊戲。
+        </p>
+        <div id="arenaStage" class="pt-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: TRAVELER (旅行者) ==================== -->
+    <section id="tab-traveler" class="hidden space-y-5">
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-6 sm:p-10 shadow-sm text-center space-y-3">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900">
+          島嶼探索誌・規劃預留區
+        </span>
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
+          旅行者（經緯度路線・推理小遊戲）
+        </h2>
+        <p class="text-xs sm:text-sm text-stone-500 max-w-lg mx-auto leading-relaxed">
+          此區域已預留為「旅行者」玩法舞台，未來將放置結合卡片經緯度座標的旅遊路線與推理探索小遊戲。
+        </p>
+        <div id="travelerStage" class="pt-4"></div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== MODAL: CARD DETAIL (含 5:7 翻轉卡背) ==================== -->
@@ -1040,44 +1110,6 @@
         </button>
         <button id="btnConfirmImport" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#1e6f5c] hover:bg-[#175849] text-white cursor-pointer">
           確認匯入並更新卡池
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: LOGIN TEST & RESET ==================== -->
-  <div id="debugModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs p-4">
-    <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative animate-card-in space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-serif-tc text-lg font-bold text-stone-900">登入獎勵測試與存檔管理</h3>
-        <button id="btnCloseDebugModal" type="button" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold cursor-pointer">✕</button>
-      </div>
-
-      <div id="loginStatusBox" class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs space-y-1 text-stone-700"></div>
-
-      <div class="space-y-2.5">
-        <button
-          id="btnSimNextDayLogin"
-          type="button"
-          class="w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition cursor-pointer"
-        >
-          模擬「隔天登入」領取每日 +20 金幣
-        </button>
-
-        <button
-          id="btnSimFirstLogin"
-          type="button"
-          class="w-full py-2.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs sm:text-sm transition cursor-pointer"
-        >
-          模擬「全新首次登入」重設並領取 +200 金幣
-        </button>
-
-        <button
-          id="btnResetAllData"
-          type="button"
-          class="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm transition cursor-pointer"
-        >
-          清除所有本地存檔（含卡片與金幣）
         </button>
       </div>
     </div>
@@ -2046,25 +2078,6 @@
       }
     }
 
-    function openDebugModal() {
-      const box = document.getElementById("loginStatusBox");
-      box.innerHTML = `
-        <div><strong>目前金幣：</strong>${player.coins} 金幣</div>
-        <div><strong>首次登入已領取：</strong>${player.isFirstLoginDone ? "是（+200）" : "否"}</div>
-        <div><strong>最後登入日期：</strong>${player.lastLoginDate || "無"}（今日：${getTodayDateString()}）</div>
-        <div><strong>已持有卡片款數：</strong>${Object.keys(player.ownedCards).length} 張</div>
-      `;
-      const modal = document.getElementById("debugModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeDebugModal() {
-      const modal = document.getElementById("debugModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
     function renderHudAndStats() {
       document.getElementById("hudCoins").textContent = player.coins.toLocaleString();
       const uniqueOwnedCount = Object.keys(player.ownedCards).length;
@@ -2122,16 +2135,20 @@
 
     function switchTab(tabName) {
       activeTab = tabName;
+      const secondRowTabs = new Set(["collector", "arena", "traveler"]);
       document.querySelectorAll(".tab-btn").forEach((btn) => {
-        const isTarget = btn.getAttribute("data-tab") === tabName;
+        const tabKey = btn.getAttribute("data-tab");
+        const isTarget = tabKey === tabName;
+        const rowDivider = secondRowTabs.has(tabKey) ? "border-t border-[#efe9dc]/80 sm:border-t-0" : "";
         btn.className = isTarget
-          ? "tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer"
-          : "tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer";
+          ? `tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer ${rowDivider}`.trim()
+          : `tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer ${rowDivider}`.trim();
       });
 
-      document.getElementById("tab-gacha").classList.toggle("hidden", tabName !== "gacha");
-      document.getElementById("tab-album").classList.toggle("hidden", tabName !== "album");
-      document.getElementById("tab-library").classList.toggle("hidden", tabName !== "library");
+      ["gacha", "album", "library", "collector", "arena", "traveler"].forEach((name) => {
+        const el = document.getElementById(`tab-${name}`);
+        if (el) el.classList.toggle("hidden", tabName !== name);
+      });
 
       renderAll();
     }
@@ -2334,64 +2351,6 @@
           document.getElementById("jsonTextarea").value = String(ev.target?.result || "");
         };
         reader.readAsText(file, "utf-8");
-      });
-
-      document.getElementById("btnOpenDebug").addEventListener("click", openDebugModal);
-      document.getElementById("btnCloseDebugModal").addEventListener("click", closeDebugModal);
-      document.getElementById("debugModal").addEventListener("click", (e) => {
-        if (e.target.id === "debugModal") closeDebugModal();
-      });
-
-      document.getElementById("btnSimNextDayLogin").addEventListener("click", () => {
-        player.coins += 20;
-        player.lastLoginDate = getTodayDateString();
-        savePlayerState(player);
-        renderHudAndStats();
-        closeDebugModal();
-        showBanner({
-          type: "daily",
-          title: "模擬隔天登入成功！",
-          text: "已發放每日登入獎勵 +20 金幣。"
-        });
-      });
-
-      document.getElementById("btnSimFirstLogin").addEventListener("click", () => {
-        const fresh = createDefaultPlayerState();
-        fresh.coins = 200;
-        fresh.isFirstLoginDone = true;
-        fresh.lastLoginDate = getTodayDateString();
-        Object.assign(player, fresh);
-        savePlayerState(player);
-        renderAll();
-        closeDebugModal();
-        showBanner({
-          type: "first",
-          title: "已重設並模擬首次登入！",
-          text: "已清空先前收藏並發放首次登入 +200 金幣。"
-        });
-      });
-
-      document.getElementById("btnResetAllData").addEventListener("click", async () => {
-        localStorage.removeItem(STORAGE_KEYS.STATE);
-        localStorage.removeItem(STORAGE_KEYS.CARDS);
-
-        const ext = await fetchExternalCardsJson();
-        spots = ext.ok ? ext.spots : INITIAL_SPOTS.map((item, idx) => normalizeSpot(item, idx));
-
-        const fresh = createDefaultPlayerState();
-        fresh.coins = 200;
-        fresh.isFirstLoginDone = true;
-        fresh.lastLoginDate = getTodayDateString();
-        Object.assign(player, fresh);
-        savePlayerState(player);
-        initLibraryFilters();
-        renderAll();
-        closeDebugModal();
-        showBanner({
-          type: "first",
-          title: "本地存檔已完整重置",
-          text: `已重新載入 ${spots.length} 筆景點與初始首次登入 200 金幣。`
-        });
       });
     });
   </script>
