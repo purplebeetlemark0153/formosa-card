@@ -1561,8 +1561,13 @@
         const isDismantled = item.status === "dismantled";
         return `
           <div
+            role="button"
+            tabindex="0"
+            onclick="openCardDetail('${escapeAttr(item.spot.id)}', '${item.rarity}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardDetail('${escapeAttr(item.spot.id)}', '${item.rarity}');}"
             style="animation-delay: ${Math.min(idx * 45, 400)}ms"
-            class="animate-card-in rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2.5 flex flex-col items-center justify-between gap-2 ${isDismantled ? "opacity-90" : ""}"
+            title="點擊查看 ${escapeAttr(item.spot.name)} 詳細資訊"
+            class="group animate-card-in rounded-2xl border border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0] hover:shadow-md p-2.5 flex flex-col items-center justify-between gap-2 transition cursor-pointer ${isDismantled ? "opacity-90" : ""}"
           >
             <div class="w-full flex items-center justify-between px-1">
               ${
@@ -1570,18 +1575,12 @@
                   ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">已分解 +${item.refund}</span>`
                   : `<span class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">NEW 入手</span>`
               }
-              <button
-                type="button"
-                onclick="openCardDetail('${escapeAttr(item.spot.id)}', '${item.rarity}')"
-                class="text-[11px] font-semibold text-stone-600 hover:text-stone-900 underline cursor-pointer"
-              >
-                放大詳情
-              </button>
+              <span class="text-[11px] font-semibold text-stone-500 group-hover:text-[#1e6f5c] transition">點擊放大</span>
             </div>
 
-            <div class="ygo-card-slot">
+            <div class="ygo-card-slot pointer-events-none">
               <div class="ygo-card-scaler scale-grid">
-                ${renderYgoCardHtml(item.spot, item.rarity, { flippable: true })}
+                ${renderYgoCardHtml(item.spot, item.rarity, { flippable: false })}
               </div>
             </div>
           </div>
@@ -1719,6 +1718,7 @@
         if (!spotsByNum.has(num)) spotsByNum.set(num, s);
       });
 
+      const slotBoxClass = "h-[268px] sm:h-[314px] w-full rounded-2xl p-2 flex flex-col items-center justify-between overflow-hidden";
       const slotsHtml = [];
       for (let i = 0; i < 9; i++) {
         const slotIndex = startSlot + i;
@@ -1728,14 +1728,17 @@
 
         if (!spot) {
           slotsHtml.push(`
-            <div class="rounded-2xl border-2 border-dashed border-stone-300/80 bg-[#f7f4ec] p-3 min-h-[210px] flex flex-col items-center justify-between text-center select-none">
-              <span class="text-[11px] font-mono font-semibold text-stone-400">${defaultSlotId}</span>
-              <div class="flex flex-col items-center my-auto">
-                <div class="w-9 h-9 rounded-full bg-stone-200/80 text-stone-400 flex items-center justify-center text-base font-black mb-1">?</div>
-                <span class="text-xs font-semibold text-stone-500">尚未抽到的卡</span>
-                <span class="text-[10px] text-stone-400 mt-0.5">第 ${slotNumber} 格・待收錄</span>
+            <div class="${slotBoxClass} border-2 border-dashed border-stone-300/80 bg-[#f7f4ec] text-center select-none">
+              <div class="w-full flex items-center justify-between px-1 text-[10px] text-stone-400">
+                <span class="font-mono font-semibold">${defaultSlotId}</span>
+                <span>第 ${slotNumber} 格</span>
               </div>
-              <span class="text-[10px] text-stone-400">空卡槽</span>
+              <div class="flex flex-col items-center my-auto">
+                <div class="w-10 h-10 rounded-full bg-stone-200/80 text-stone-400 flex items-center justify-center text-base font-black mb-1.5">?</div>
+                <span class="text-xs font-bold tracking-widest text-stone-500">？？？</span>
+                <span class="text-[10px] text-stone-400 mt-1">尚未抽到的卡</span>
+              </div>
+              <span class="text-[10px] text-stone-400">待收錄</span>
             </div>
           `);
           continue;
@@ -1746,35 +1749,41 @@
 
         if (!highestRarity) {
           slotsHtml.push(`
-            <div class="rounded-2xl border-2 border-dashed border-stone-300/90 bg-[#f6f2e9] p-3 min-h-[210px] flex flex-col items-center justify-between text-center select-none">
-              <span class="text-[11px] font-mono text-stone-400">${escapeHtml(spot.id)}</span>
-              <div class="flex flex-col items-center my-auto">
-                <div class="w-9 h-9 rounded-full bg-stone-200/80 text-stone-400 flex items-center justify-center text-base font-black mb-1">?</div>
-                <span class="text-xs font-semibold text-stone-500">${escapeHtml(spot.name)}</span>
-                <span class="text-[10px] text-amber-700/80 mt-0.5">尚未抽到的卡</span>
+            <div class="${slotBoxClass} border-2 border-dashed border-stone-300/90 bg-[#f6f2e9] text-center select-none">
+              <div class="w-full flex items-center justify-between px-1 text-[10px] text-stone-400">
+                <span class="font-mono font-semibold">${escapeHtml(spot.id)}</span>
+                <span>未解鎖</span>
               </div>
-              <span class="text-[10px] text-stone-400">${escapeHtml(spot.city)}</span>
+              <div class="flex flex-col items-center my-auto">
+                <div class="w-10 h-10 rounded-full bg-stone-200/80 text-stone-400 flex items-center justify-center text-base font-black mb-1.5">?</div>
+                <span class="text-xs font-bold tracking-widest text-stone-600">？？？</span>
+                <span class="text-[10px] text-amber-700/85 mt-1">尚未抽到的卡</span>
+              </div>
+              <span class="text-[10px] text-stone-400">未知地點</span>
             </div>
           `);
         } else {
           const effPower = getEffectivePower(spot.power, highestRarity);
           slotsHtml.push(`
-            <div class="rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2 flex flex-col items-center justify-between gap-1.5">
-              <div class="w-full flex items-center justify-between px-1 text-[10px]">
-                <span class="font-semibold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded">
+            <div
+              role="button"
+              tabindex="0"
+              onclick="openCardDetail('${escapeAttr(spot.id)}', '${highestRarity}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardDetail('${escapeAttr(spot.id)}', '${highestRarity}');}"
+              title="點擊查看 ${escapeAttr(spot.name)} 詳細資訊"
+              class="${slotBoxClass} group border border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0] hover:shadow-md transition cursor-pointer"
+            >
+              <div class="w-full flex items-center justify-between px-1 text-[10px] shrink-0">
+                <span class="font-semibold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded truncate">
                   最高 ${highestRarity}（${ownedList.join("/")}）
                 </span>
-                <button
-                  type="button"
-                  onclick="openCardDetail('${escapeAttr(spot.id)}', '${highestRarity}')"
-                  class="font-semibold text-stone-600 hover:text-stone-900 underline cursor-pointer"
-                >
-                  放大
-                </button>
+                <span class="font-semibold text-stone-400 group-hover:text-[#1e6f5c] transition shrink-0 ml-1">
+                  點擊放大
+                </span>
               </div>
-              <div class="ygo-card-slot">
+              <div class="ygo-card-slot my-auto pointer-events-none">
                 <div class="ygo-card-scaler scale-album">
-                  ${renderYgoCardHtml(spot, highestRarity, { flippable: true, displayPower: effPower })}
+                  ${renderYgoCardHtml(spot, highestRarity, { flippable: false, displayPower: effPower })}
                 </div>
               </div>
             </div>
@@ -1918,21 +1927,22 @@
         const effPower = getEffectivePower(spot.power, highest);
 
         return `
-          <div class="rounded-2xl border border-[#e4dccb] bg-[#faf7f0] p-2.5 flex flex-col items-center justify-between gap-2">
+          <div
+            role="button"
+            tabindex="0"
+            onclick="openCardDetail('${escapeAttr(spot.id)}', '${highest}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardDetail('${escapeAttr(spot.id)}', '${highest}');}"
+            title="點擊查看 ${escapeAttr(spot.name)} 詳細資訊"
+            class="group rounded-2xl border border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0] hover:shadow-md p-2.5 flex flex-col items-center justify-between gap-2 transition cursor-pointer"
+          >
             <div class="w-full flex items-center justify-between px-1 text-[10px]">
               <span class="px-2 py-0.5 rounded-full font-black rarity-badge-${highest}">已收 ${ownedList.join("/")}</span>
-              <button
-                type="button"
-                onclick="openCardDetail('${escapeAttr(spot.id)}', '${highest}')"
-                class="font-semibold text-stone-600 hover:text-stone-900 underline cursor-pointer"
-              >
-                放大詳情
-              </button>
+              <span class="font-semibold text-stone-500 group-hover:text-[#1e6f5c] transition">點擊放大</span>
             </div>
 
-            <div class="ygo-card-slot">
+            <div class="ygo-card-slot pointer-events-none">
               <div class="ygo-card-scaler scale-grid">
-                ${renderYgoCardHtml(spot, displayRarity, { flippable: true, displayPower: effPower })}
+                ${renderYgoCardHtml(spot, highest, { flippable: false, displayPower: effPower })}
               </div>
             </div>
           </div>
