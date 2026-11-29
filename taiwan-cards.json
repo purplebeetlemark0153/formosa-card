@@ -13523,4 +13523,46 @@
     "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Li-Jen%20Elementary%20School%20in%20Tainan%2002.jpg?width=640",
     "description": "臺灣的公眾場域。"
   }
+{
+    "id": "TW-967",
+    "name": "九份",
+    "category": "文創景點",
+    "coordinates": {
+      "lat": 25.10984,
+      "lng": 121.84522
+    },
+    "city": "新北市",
+    "district": "瑞芳區",
+    "power": 88,
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Jiufen%20Old%20Street%20at%20night.jpg?width=640",
+    "description": "位於新北市瑞芳區的山城聚落，以階梯巷弄、茶樓與懷舊風情聞名。"
+  },
+  {
+    "id": "TW-968",
+    "name": "女王頭",
+    "category": "自然景觀",
+    "coordinates": {
+      "lat": 25.20545,
+      "lng": 121.69062
+    },
+    "city": "新北市",
+    "district": "萬里區",
+    "power": 85,
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Queen%27s%20Head%2C%20Yehliu.jpg?width=640",
+    "description": "位於新北市萬里區野柳地質公園的蕈狀岩地標，因風化與海蝕形成獨特輪廓。"
+  },
+  {
+    "id": "TW-969",
+    "name": "漢神巨蛋",
+    "category": "老街市集",
+    "coordinates": {
+      "lat": 22.66957,
+      "lng": 120.30255
+    },
+    "city": "高雄市",
+    "district": "左營區",
+    "power": 74,
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/%E6%BC%A2%E7%A5%9E%E5%B7%A8%E8%9B%8B.JPG?width=640",
+    "description": "位於高雄市左營區的大型購物商場與商圈據點，結合餐飲、零售與娛樂設施。"
+  }
 ]
