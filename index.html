@@ -1588,16 +1588,12 @@
       }).join("");
     }
 
-    const ALBUM_TOTAL_CAPACITY = 966; // 9 筆/頁，共 108 頁完整卡冊
-    const ALBUM_TOTAL_PAGES = Math.ceil(ALBUM_TOTAL_CAPACITY / 9); // 108 頁
-
     function getSortedAlbumSpots() {
       return [...spots].sort((a, b) => parseSpotNumber(a.id) - parseSpotNumber(b.id));
     }
 
     function getTotalAlbumPages() {
-      const actualPages = Math.ceil(getSortedAlbumSpots().length / 9);
-      return Math.max(ALBUM_TOTAL_PAGES, actualPages);
+      return Math.max(1, Math.ceil(getSortedAlbumSpots().length / 9));
     }
 
     function renderAlbum() {
@@ -1619,6 +1615,11 @@
       const totalPages = getTotalAlbumPages();
       const sortedSpots = getSortedAlbumSpots();
       const totalUniqueCollected = sortedSpots.filter((s) => getHighestOwnedRarity(s.id) !== null).length;
+
+      const jumpInput = document.getElementById("albumJumpPageInput");
+      if (jumpInput) {
+        jumpInput.max = String(totalPages);
+      }
 
       if (albumPageIndex >= totalPages) {
         albumPageIndex = Math.max(0, totalPages - 1);
@@ -1694,7 +1695,7 @@
 
       const spreadLabel = albumSpread === "double" ? "雙頁對開" : "單頁";
       const pageLabels = pagesToShow.map((p) => `第 ${p + 1} 頁`).join(" / ");
-      indicator.textContent = `[${spreadLabel}] ${pageLabels}（共 ${totalPages} 頁・已建檔 ${sortedSpots.length} / ${ALBUM_TOTAL_CAPACITY} 格）`;
+      indicator.textContent = `[${spreadLabel}] ${pageLabels}（共 ${totalPages} 頁・已解鎖 ${totalUniqueCollected} / ${sortedSpots.length} 景點）`;
       btnPrev.disabled = false;
       btnNext.disabled = albumPageIndex + step >= totalPages;
 
@@ -1723,22 +1724,19 @@
       for (let i = 0; i < 9; i++) {
         const slotIndex = startSlot + i;
         const slotNumber = slotIndex + 1;
-        const defaultSlotId = `TW-${String(slotNumber).padStart(3, "0")}`;
         const spot = spotsByNum.get(slotNumber) || sortedSpots[slotIndex] || null;
 
         if (!spot) {
           slotsHtml.push(`
-            <div class="${slotBoxClass} border-2 border-dashed border-stone-300/80 bg-[#f7f4ec] text-center select-none">
-              <div class="w-full flex items-center justify-between px-1 text-[10px] text-stone-400">
-                <span class="font-mono font-semibold">${defaultSlotId}</span>
+            <div class="${slotBoxClass} border border-dashed border-stone-200/90 bg-[#faf7f1]/70 text-center select-none">
+              <div class="w-full flex items-center justify-between px-1 text-[10px] text-stone-300">
                 <span>第 ${slotNumber} 格</span>
+                <span>本頁留白</span>
               </div>
-              <div class="flex flex-col items-center my-auto">
-                <div class="w-10 h-10 rounded-full bg-stone-200/80 text-stone-400 flex items-center justify-center text-base font-black mb-1.5">?</div>
-                <span class="text-xs font-bold tracking-widest text-stone-500">？？？</span>
-                <span class="text-[10px] text-stone-400 mt-1">尚未抽到的卡</span>
+              <div class="flex flex-col items-center my-auto text-stone-300">
+                <span class="text-xs tracking-widest">·</span>
               </div>
-              <span class="text-[10px] text-stone-400">待收錄</span>
+              <span class="text-[10px] text-stone-300">尚未建檔</span>
             </div>
           `);
           continue;
