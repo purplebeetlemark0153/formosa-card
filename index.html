@@ -1119,18 +1119,60 @@
 
     <!-- ==================== TAB 5: ARENA (對戰室) ==================== -->
     <section id="tab-arena" class="hidden space-y-5">
-      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-6 sm:p-10 shadow-sm text-center space-y-3">
-        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-900">
-          地景競技場・規劃預留區
-        </span>
-        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
-          對戰室（戰力比拼・策略小遊戲）
-        </h2>
-        <p class="text-xs sm:text-sm text-stone-500 max-w-lg mx-auto leading-relaxed">
-          此區域已預留為「對戰室」玩法舞台，未來將放置運用卡片戰力、分類屬性與縣市加乘的對戰小遊戲。
-        </p>
-        <div id="arenaStage" class="pt-4"></div>
+      <!-- Arena Header & Sub-game Switcher -->
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-7 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-3 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-900 mb-1">
+              地景競技場・三大挑戰模式
+            </span>
+            <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
+              對戰室（單挑之旅・限制單挑・玉山征服戰）
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+              運用你收集到的臺灣地景卡片出戰！每日首勝可領取金幣獎勵，攀登玉山更可贏得豐厚里程碑大獎。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div id="arenaDailyStatusPills" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Sub-game Mode Switcher -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#efe9dc]">
+          <button
+            id="btnArenaModeDuel"
+            type="button"
+            onclick="switchArenaSubGame('duel')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#1e6f5c] text-white shadow-xs inline-flex items-center gap-1.5"
+          >
+            <span>⚔️ 1. 單挑之旅</span>
+            <span id="badgeArenaDuel" class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-amber-300 text-stone-950">+10幣</span>
+          </button>
+          <button
+            id="btnArenaModeRestricted"
+            type="button"
+            onclick="switchArenaSubGame('restricted')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5"
+          >
+            <span>🎯 2. 限制單挑</span>
+            <span id="badgeArenaRestricted" class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-amber-300 text-stone-950">+20幣</span>
+          </button>
+          <button
+            id="btnArenaModeYushan"
+            type="button"
+            onclick="switchArenaSubGame('yushan')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5"
+          >
+            <span>🏔️ 3. 玉山征服戰</span>
+            <span id="badgeArenaYushan" class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-emerald-600 text-white">3952m</span>
+          </button>
+        </div>
       </div>
+
+      <!-- Arena Stage Container -->
+      <div id="arenaStage"></div>
     </section>
 
     <!-- ==================== TAB 6: TRAVELER (旅行者) ==================== -->
@@ -1265,7 +1307,11 @@
         dismantleHistory: [],
         unlockedTitles: {},
         equippedTitleId: null,
-        claimedRewards: {}
+        claimedRewards: {},
+        arenaDailyDuelWinDate: null,
+        arenaDailyRestrictedWinDate: null,
+        yushanClaimedMilestones: {},
+        yushanBestHeight: 0
       };
     }
 
@@ -1342,7 +1388,8 @@
             ownedCards: typeof parsed.ownedCards === "object" && parsed.ownedCards !== null ? parsed.ownedCards : {},
             dismantleHistory: Array.isArray(parsed.dismantleHistory) ? parsed.dismantleHistory : [],
             unlockedTitles: typeof parsed.unlockedTitles === "object" && parsed.unlockedTitles !== null ? parsed.unlockedTitles : {},
-            claimedRewards: typeof parsed.claimedRewards === "object" && parsed.claimedRewards !== null ? parsed.claimedRewards : {}
+            claimedRewards: typeof parsed.claimedRewards === "object" && parsed.claimedRewards !== null ? parsed.claimedRewards : {},
+            yushanClaimedMilestones: typeof parsed.yushanClaimedMilestones === "object" && parsed.yushanClaimedMilestones !== null ? parsed.yushanClaimedMilestones : {}
           };
         }
       } catch (err) {
@@ -3028,6 +3075,1244 @@
       }
     }
 
+
+    /* ================= 對戰室系統：1.單挑之旅 / 2.限制單挑 / 3.玉山征服戰 ================= */
+    const YUSHAN_MAX_HEIGHT = 3952; // 玉山主峰海拔 3,952 公尺
+    const YUSHAN_IMAGE_URL = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Yushan_Main_Peak_2013.jpg/1280px-Yushan_Main_Peak_2013.jpg";
+    const YUSHAN_MILESTONES = [
+      { id: "yushan_1000", height: 1000, label: "1,000 公尺（前山林道）", coins: 1000 },
+      { id: "yushan_2000", height: 2000, label: "2,000 公尺（雲霧鐵杉林）", coins: 2000 },
+      { id: "yushan_3000", height: 3000, label: "3,000 公尺（排雲山莊高山帶）", coins: 3000 },
+      { id: "yushan_3952", height: YUSHAN_MAX_HEIGHT, label: "3,952 公尺（玉山最高點・東北亞之巔）", coins: 5000 }
+    ];
+
+    let activeArenaSubGame = "duel"; // "duel" | "restricted" | "yushan"
+
+    const arenaState = {
+      duel: {
+        cpuSpot: null,
+        selectedCardKey: null,
+        result: null,
+        filterCat: "ALL"
+      },
+      restricted: {
+        dateStr: null,
+        city: null,
+        category: null,
+        cpuSpot: null,
+        cpuRarity: "N",
+        selectedCardKey: null,
+        result: null
+      },
+      yushan: {
+        selectedKeys: [], // 最多 3 張，存入 `${spotId}__${rarity}`
+        filterCity: "ALL",
+        filterCat: "ALL",
+        lastClimbResult: null
+      }
+    };
+
+    function getOwnedCardEntries() {
+      const spotMap = new Map();
+      spots.forEach((s) => spotMap.set(s.id, s));
+
+      const entries = [];
+      Object.keys(player.ownedCards).forEach((key) => {
+        const sepIdx = key.lastIndexOf("__");
+        if (sepIdx === -1) return;
+        const spotId = key.slice(0, sepIdx);
+        const rarity = key.slice(sepIdx + 2);
+        const spot = spotMap.get(spotId);
+        if (!spot || !RARITY_ORDER.includes(rarity)) return;
+        entries.push({
+          key,
+          spotId,
+          rarity,
+          spot,
+          basePower: Number(spot.power) || 0,
+          effectivePower: getEffectivePower(spot.power, rarity)
+        });
+      });
+
+      entries.sort((a, b) => {
+        if (b.effectivePower !== a.effectivePower) return b.effectivePower - a.effectivePower;
+        return parseSpotNumber(a.spotId) - parseSpotNumber(b.spotId);
+      });
+      return entries;
+    }
+
+    function getDailyRestrictionForToday() {
+      const today = getTodayDateString();
+      if (
+        arenaState.restricted.dateStr === today &&
+        arenaState.restricted.city &&
+        arenaState.restricted.category
+      ) {
+        return { city: arenaState.restricted.city, category: arenaState.restricted.category };
+      }
+
+      // 依今日日期產生穩定且每日更換的隨機城市 + 分類組合
+      const validCities = Array.from(
+        new Set(spots.map((s) => s.city).filter((c) => c && c !== "未標示城市"))
+      ).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+
+      // 優先挑選「該城市確實存在該分類景點」的合法組合，確保題目絕對有解
+      const validPairs = [];
+      const pairSet = new Set();
+      spots.forEach((s) => {
+        if (s.city && s.city !== "未標示城市" && CATEGORIES.includes(s.category)) {
+          const pKey = `${s.city}__${s.category}`;
+          if (!pairSet.has(pKey)) {
+            pairSet.add(pKey);
+            validPairs.push({ city: s.city, category: s.category });
+          }
+        }
+      });
+
+      let hash = 2166136261;
+      for (let i = 0; i < today.length; i++) {
+        hash ^= today.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const seedIdx = Math.abs(hash);
+
+      let chosen = { city: "臺北市", category: "博物展館" };
+      if (validPairs.length > 0) {
+        chosen = validPairs[seedIdx % validPairs.length];
+      } else if (validCities.length > 0) {
+        chosen = {
+          city: validCities[seedIdx % validCities.length],
+          category: CATEGORIES[(seedIdx >> 3) % CATEGORIES.length]
+        };
+      }
+
+      arenaState.restricted.dateStr = today;
+      arenaState.restricted.city = chosen.city;
+      arenaState.restricted.category = chosen.category;
+      return chosen;
+    }
+
+    function ensureDuelCpuSpot(forceNew = false) {
+      if (!spots.length) return null;
+      if (!arenaState.duel.cpuSpot || forceNew) {
+        arenaState.duel.cpuSpot = rollSpot();
+        arenaState.duel.result = null;
+      }
+      return arenaState.duel.cpuSpot;
+    }
+
+    function ensureRestrictedCpuOpponent(forceNew = false) {
+      if (!spots.length) return null;
+      getDailyRestrictionForToday();
+      if (!arenaState.restricted.cpuSpot || forceNew) {
+        arenaState.restricted.cpuSpot = rollSpot();
+        arenaState.restricted.cpuRarity = rollRarity();
+        arenaState.restricted.result = null;
+      }
+      return {
+        spot: arenaState.restricted.cpuSpot,
+        rarity: arenaState.restricted.cpuRarity
+      };
+    }
+
+    window.switchArenaSubGame = function(mode) {
+      activeArenaSubGame = mode;
+      renderArena();
+    };
+
+    /* --- 1. 單挑之旅 操作函式 --- */
+    window.setDuelFilterCat = function(cat) {
+      arenaState.duel.filterCat = cat;
+      renderArena();
+    };
+
+    window.selectDuelCard = function(cardKey) {
+      arenaState.duel.selectedCardKey = cardKey;
+      arenaState.duel.result = null;
+      renderArena();
+    };
+
+    window.rerollDuelOpponent = function() {
+      ensureDuelCpuSpot(true);
+      renderArena();
+    };
+
+    window.executeDuelBattle = function() {
+      const cpuSpot = ensureDuelCpuSpot(false);
+      if (!cpuSpot || !arenaState.duel.selectedCardKey) return;
+
+      const ownedEntries = getOwnedCardEntries();
+      const playerEntry = ownedEntries.find((e) => e.key === arenaState.duel.selectedCardKey);
+      if (!playerEntry) return;
+
+      // 雙方 Set 好卡片後，系統隨機跳出七個分類之一，符合者基礎戰力 x1.2
+      const bonusCategory = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
+
+      const playerBase = playerEntry.basePower;
+      const cpuBase = Number(cpuSpot.power) || 0;
+
+      const playerMatched = playerEntry.spot.category === bonusCategory;
+      const cpuMatched = cpuSpot.category === bonusCategory;
+
+      const playerFinal = playerMatched ? Math.round(playerBase * 1.2) : playerBase;
+      const cpuFinal = cpuMatched ? Math.round(cpuBase * 1.2) : cpuBase;
+
+      const isWin = playerFinal > cpuFinal;
+      const isDraw = playerFinal === cpuFinal;
+      const today = getTodayDateString();
+      let coinEarned = 0;
+      let alreadyClaimedToday = false;
+
+      if (isWin) {
+        if (player.arenaDailyDuelWinDate !== today) {
+          player.arenaDailyDuelWinDate = today;
+          player.coins += 10;
+          coinEarned = 10;
+          savePlayerState(player);
+        } else {
+          alreadyClaimedToday = true;
+        }
+      }
+
+      arenaState.duel.result = {
+        bonusCategory,
+        playerEntry,
+        cpuSpot,
+        playerBase,
+        cpuBase,
+        playerMatched,
+        cpuMatched,
+        playerFinal,
+        cpuFinal,
+        outcome: isWin ? "win" : (isDraw ? "draw" : "lose"),
+        coinEarned,
+        alreadyClaimedToday
+      };
+
+      renderAll();
+    };
+
+    /* --- 2. 限制單挑 操作函式 --- */
+    window.selectRestrictedCard = function(cardKey) {
+      arenaState.restricted.selectedCardKey = cardKey;
+      arenaState.restricted.result = null;
+      renderArena();
+    };
+
+    window.rerollRestrictedOpponent = function() {
+      ensureRestrictedCpuOpponent(true);
+      renderArena();
+    };
+
+    window.executeRestrictedBattle = function() {
+      const restriction = getDailyRestrictionForToday();
+      const opp = ensureRestrictedCpuOpponent(false);
+      if (!opp || !arenaState.restricted.selectedCardKey) return;
+
+      const ownedEntries = getOwnedCardEntries();
+      const playerEntry = ownedEntries.find((e) => e.key === arenaState.restricted.selectedCardKey);
+      if (!playerEntry) return;
+
+      // 驗證必須同時符合今日城市與分類限制
+      if (playerEntry.spot.city !== restriction.city || playerEntry.spot.category !== restriction.category) {
+        showBanner({
+          type: "warn",
+          title: "不符合今日出戰限制",
+          text: `今日限制為「${restriction.city} × ${restriction.category}」，請選擇同時符合條件的卡片。`
+        });
+        return;
+      }
+
+      // 依卡片等級（稀有度）加成後的戰力比拼，無隨機分類加成
+      const playerPower = playerEntry.effectivePower;
+      const cpuPower = getEffectivePower(opp.spot.power, opp.rarity);
+
+      const isWin = playerPower > cpuPower;
+      const isDraw = playerPower === cpuPower;
+      const today = getTodayDateString();
+      let coinEarned = 0;
+      let alreadyClaimedToday = false;
+
+      if (isWin) {
+        if (player.arenaDailyRestrictedWinDate !== today) {
+          player.arenaDailyRestrictedWinDate = today;
+          player.coins += 20;
+          coinEarned = 20;
+          savePlayerState(player);
+        } else {
+          alreadyClaimedToday = true;
+        }
+      }
+
+      arenaState.restricted.result = {
+        restriction,
+        playerEntry,
+        cpuSpot: opp.spot,
+        cpuRarity: opp.rarity,
+        playerPower,
+        cpuPower,
+        outcome: isWin ? "win" : (isDraw ? "draw" : "lose"),
+        coinEarned,
+        alreadyClaimedToday
+      };
+
+      renderAll();
+    };
+
+    /* --- 3. 玉山征服戰 操作函式 --- */
+    window.setYushanFilterCity = function(city) {
+      arenaState.yushan.filterCity = city;
+      renderArena();
+    };
+
+    window.setYushanFilterCat = function(cat) {
+      arenaState.yushan.filterCat = cat;
+      renderArena();
+    };
+
+    window.toggleYushanCardSelection = function(cardKey) {
+      const list = arenaState.yushan.selectedKeys;
+      const idx = list.indexOf(cardKey);
+      if (idx !== -1) {
+        list.splice(idx, 1);
+      } else {
+        if (list.length >= 3) {
+          showBanner({
+            type: "warn",
+            title: "已選滿 3 張出戰卡牌",
+            text: "請先取消其中一張已選卡牌，再替換其他卡牌。"
+          });
+          return;
+        }
+        list.push(cardKey);
+      }
+      arenaState.yushan.lastClimbResult = null;
+      renderArena();
+    };
+
+    window.clearYushanSelection = function() {
+      arenaState.yushan.selectedKeys = [];
+      arenaState.yushan.lastClimbResult = null;
+      renderArena();
+    };
+
+    window.executeYushanClimb = function() {
+      const ownedEntries = getOwnedCardEntries();
+      const selectedEntries = arenaState.yushan.selectedKeys
+        .map((k) => ownedEntries.find((e) => e.key === k))
+        .filter(Boolean);
+
+      if (selectedEntries.length !== 3) {
+        showBanner({
+          type: "warn",
+          title: "請選滿 3 張卡牌再出發",
+          text: `玉山征服戰需要編組 3 張卡牌（目前已選 ${selectedEntries.length} / 3 張）。`
+        });
+        return;
+      }
+
+      // 依卡片稀有度等級的實際戰力加總
+      const rawPowerSum = selectedEntries.reduce((sum, item) => sum + item.effectivePower, 0);
+
+      // 檢查 3 張卡是否為同一縣市（僅 2 張相同無效）
+      const c0 = selectedEntries[0].spot.city;
+      const sameCity = Boolean(c0) && selectedEntries.every((item) => item.spot.city === c0);
+
+      // 檢查 3 張卡是否為同一分類（僅 2 張相同無效）
+      const cat0 = selectedEntries[0].spot.category;
+      const sameCategory = Boolean(cat0) && selectedEntries.every((item) => item.spot.category === cat0);
+
+      let multiplier = 1.0;
+      if (sameCity && sameCategory) {
+        multiplier = 1.21; // x1.1 再 x1.1 = x1.21
+      } else if (sameCity || sameCategory) {
+        multiplier = 1.1;
+      }
+
+      const finalPowerSum = Math.round(rawPowerSum * multiplier);
+      const rawClimbedMeters = finalPowerSum * 10;
+      const reachedSummit = rawClimbedMeters >= YUSHAN_MAX_HEIGHT;
+      const cappedMeters = Math.min(YUSHAN_MAX_HEIGHT, rawClimbedMeters);
+
+      if (cappedMeters > (player.yushanBestHeight || 0)) {
+        player.yushanBestHeight = cappedMeters;
+      }
+
+      // 檢查首次達成的高度里程碑獎勵（1000 / 2000 / 3000 / 3952）
+      let newlyEarnedCoins = 0;
+      const newlyUnlockedMilestones = [];
+
+      YUSHAN_MILESTONES.forEach((m) => {
+        if (cappedMeters >= m.height && !player.yushanClaimedMilestones[m.id]) {
+          player.yushanClaimedMilestones[m.id] = {
+            claimedAt: new Date().toISOString(),
+            height: m.height,
+            coins: m.coins
+          };
+          player.coins += m.coins;
+          newlyEarnedCoins += m.coins;
+          newlyUnlockedMilestones.push(m);
+        }
+      });
+
+      savePlayerState(player);
+
+      arenaState.yushan.lastClimbResult = {
+        selectedEntries,
+        rawPowerSum,
+        sameCity,
+        sameCategory,
+        multiplier,
+        finalPowerSum,
+        rawClimbedMeters,
+        cappedMeters,
+        reachedSummit,
+        newlyEarnedCoins,
+        newlyUnlockedMilestones
+      };
+
+      if (newlyEarnedCoins > 0) {
+        const labels = newlyUnlockedMilestones.map((m) => m.label).join("、");
+        showBanner({
+          type: "daily",
+          title: `玉山攀登新紀錄！獲得 +${newlyEarnedCoins.toLocaleString()} 金幣`,
+          text: `首次達成：${labels}！`
+        });
+      }
+
+      renderAll();
+    };
+
+    function renderArena() {
+      const today = getTodayDateString();
+      const duelDoneToday = player.arenaDailyDuelWinDate === today;
+      const restrictedDoneToday = player.arenaDailyRestrictedWinDate === today;
+
+      // 更新頂部每日獎勵狀態標籤
+      const pillsEl = document.getElementById("arenaDailyStatusPills");
+      if (pillsEl) {
+        pillsEl.innerHTML = `
+          <span class="px-3 py-1.5 rounded-full border font-semibold ${
+            duelDoneToday
+              ? "bg-stone-100 border-stone-300 text-stone-500"
+              : "bg-amber-50 border-amber-300 text-amber-900"
+          }">
+            單挑之旅今日金幣：${duelDoneToday ? "已領取 ✓" : "未領取（首勝 +10）"}
+          </span>
+          <span class="px-3 py-1.5 rounded-full border font-semibold ${
+            restrictedDoneToday
+              ? "bg-stone-100 border-stone-300 text-stone-500"
+              : "bg-amber-50 border-amber-300 text-amber-900"
+          }">
+            限制單挑今日金幣：${restrictedDoneToday ? "已領取 ✓" : "未領取（首勝 +20）"}
+          </span>
+        `;
+      }
+
+      // 更新子遊戲切換按鈕樣式
+      const modeBtns = {
+        duel: document.getElementById("btnArenaModeDuel"),
+        restricted: document.getElementById("btnArenaModeRestricted"),
+        yushan: document.getElementById("btnArenaModeYushan")
+      };
+      Object.entries(modeBtns).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === activeArenaSubGame) {
+          btn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#1e6f5c] text-white shadow-xs inline-flex items-center gap-1.5";
+        } else {
+          btn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5";
+        }
+      });
+
+      const stage = document.getElementById("arenaStage");
+      if (!stage) return;
+
+      if (activeArenaSubGame === "duel") {
+        stage.innerHTML = renderArenaDuelHtml(duelDoneToday);
+      } else if (activeArenaSubGame === "restricted") {
+        stage.innerHTML = renderArenaRestrictedHtml(restrictedDoneToday);
+      } else {
+        stage.innerHTML = renderArenaYushanHtml();
+      }
+    }
+
+    function renderArenaDuelHtml(duelDoneToday) {
+      const cpuSpot = ensureDuelCpuSpot(false);
+      const ownedEntries = getOwnedCardEntries();
+      const filteredEntries = arenaState.duel.filterCat === "ALL"
+        ? ownedEntries
+        : ownedEntries.filter((e) => e.spot.category === arenaState.duel.filterCat);
+
+      const selectedEntry = ownedEntries.find((e) => e.key === arenaState.duel.selectedCardKey) || null;
+      const res = arenaState.duel.result;
+
+      const catChips = ["ALL", ...CATEGORIES].map((cat) => {
+        const active = arenaState.duel.filterCat === cat;
+        return `
+          <button
+            type="button"
+            onclick="setDuelFilterCat('${escapeAttr(cat)}')"
+            class="px-2.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+              active
+                ? "bg-[#1e6f5c] text-white border-[#1e6f5c]"
+                : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-300"
+            }"
+          >
+            ${cat === "ALL" ? "全部分類" : escapeHtml(cat)}
+          </button>
+        `;
+      }).join("");
+
+      const handGridHtml = ownedEntries.length === 0
+        ? `<div class="col-span-full py-10 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-sm">
+             你目前尚未持有任何卡片，請先前往「抽卡台」抽卡後再來挑戰！
+           </div>`
+        : filteredEntries.length === 0
+          ? `<div class="col-span-full py-8 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-xs">
+               此分類下尚未持有卡片，請切換其他分類。
+             </div>`
+          : filteredEntries.map((entry) => {
+              const isSelected = selectedEntry && selectedEntry.key === entry.key;
+              return `
+                <div
+                  role="button"
+                  tabindex="0"
+                  onclick="selectDuelCard('${escapeAttr(entry.key)}')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDuelCard('${escapeAttr(entry.key)}');}"
+                  class="rounded-2xl p-2.5 border-2 transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    isSelected
+                      ? "border-rose-600 bg-rose-50/70 shadow-md ring-2 ring-rose-300"
+                      : "border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0]"
+                  }"
+                >
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+                    <span class="text-[11px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md tabular-nums">
+                      基礎戰力 ${entry.basePower}
+                    </span>
+                  </div>
+                  <div class="font-serif-tc font-bold text-xs sm:text-sm text-stone-900 truncate" title="${escapeAttr(entry.spot.name)}">
+                    ${escapeHtml(entry.spot.name)}
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-stone-500">
+                    <span>${escapeHtml(entry.spot.category)}</span>
+                    <span>${escapeHtml(entry.spot.city)}</span>
+                  </div>
+                  <div class="text-center pt-1">
+                    <span class="inline-block w-full py-1 rounded-lg text-[11px] font-bold ${
+                      isSelected ? "bg-rose-600 text-white" : "bg-stone-200/80 text-stone-700"
+                    }">
+                      ${isSelected ? "★ 已選為出戰卡" : "選擇出戰"}
+                    </span>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+      return `
+        <div class="space-y-5">
+          <!-- Rules Banner -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">模式一</span>
+                <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">單挑之旅（基礎戰力 × 隨機分類加成）</h3>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full ${
+                duelDoneToday ? "bg-stone-200 text-stone-600" : "bg-amber-100 text-amber-900 border border-amber-300"
+              }">
+                ${duelDoneToday ? "今日首勝 10 金幣已領（仍可無限次練習）" : "今日首勝獎勵：+10 金幣（每日限領 1 次，不累積）"}
+              </span>
+            </div>
+            <ul class="text-xs text-stone-600 grid grid-cols-1 md:grid-cols-3 gap-2 bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80">
+              <li><strong>① 純比基礎戰力：</strong>不論派出 UR / SR / R / N 卡，雙方一律比較未加成的基礎戰力（N 卡戰力）。</li>
+              <li><strong>② 隨機分類 ×1.2：</strong>雙方都 Set 好卡片後，系統隨機抽出七大分類之一，符合該分類者戰力 <strong>×1.2</strong>。</li>
+              <li><strong>③ 勝負與獎勵：</strong>戰力大者勝！勝方獲得 <strong>10 金幣</strong>（每日限領 1 次），敗方或平手無獎勵。</li>
+            </ul>
+          </div>
+
+          <!-- Battle Arena Stage -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-11 gap-5 items-center">
+              <!-- Player Side -->
+              <div class="lg:col-span-4 flex flex-col items-center space-y-2">
+                <div class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900">
+                  我方出戰卡（比較基礎戰力）
+                </div>
+                ${
+                  selectedEntry
+                    ? `<div class="ygo-card-slot">
+                         <div class="ygo-card-scaler scale-grid">
+                           ${renderYgoCardHtml(selectedEntry.spot, selectedEntry.rarity, { flippable: false, displayPower: selectedEntry.basePower })}
+                         </div>
+                       </div>
+                       <div class="text-xs font-bold text-stone-700">
+                         基礎戰力：<span class="text-base text-emerald-700 font-black tabular-nums">${selectedEntry.basePower}</span>
+                         ${res ? (res.playerMatched ? `<span class="ml-1 text-rose-600 font-black">×1.2 → ${res.playerFinal}</span>` : `<span class="ml-1 text-stone-500">→ ${res.playerFinal}</span>`) : ""}
+                       </div>`
+                    : `<div class="w-[214px] h-[298px] rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 flex flex-col items-center justify-center text-center p-4 text-stone-400">
+                         <span class="text-3xl mb-2">🃏</span>
+                         <span class="text-xs font-bold text-stone-600">尚未選擇出戰卡</span>
+                         <span class="text-[11px] mt-1">請從下方手牌區點選 1 張已擁有的卡片</span>
+                       </div>`
+                }
+              </div>
+
+              <!-- Center VS & Action Control -->
+              <div class="lg:col-span-3 flex flex-col items-center text-center space-y-3 py-2">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-600 to-amber-600 text-white font-serif-tc font-black text-xl flex items-center justify-center shadow-md">
+                  VS
+                </div>
+
+                ${
+                  res
+                    ? `<div class="w-full p-3.5 rounded-2xl border space-y-1.5 animate-card-in ${
+                        res.outcome === "win"
+                          ? "bg-emerald-50 border-emerald-300 text-emerald-950"
+                          : res.outcome === "draw"
+                            ? "bg-amber-50 border-amber-300 text-amber-950"
+                            : "bg-stone-100 border-stone-300 text-stone-800"
+                      }">
+                        <div class="text-[11px] font-bold text-stone-500">本局隨機加成分類</div>
+                        <div class="inline-block px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-stone-950 shadow-2xs">
+                          🎲 ${escapeHtml(res.bonusCategory)}（戰力 ×1.2）
+                        </div>
+                        <div class="text-lg font-serif-tc font-black pt-1 ${
+                          res.outcome === "win" ? "text-emerald-700" : res.outcome === "draw" ? "text-amber-700" : "text-rose-700"
+                        }">
+                          ${res.outcome === "win" ? "🎉 玩家勝利！" : res.outcome === "draw" ? "🤝 雙方平手！" : "💥 挑戰落敗"}
+                        </div>
+                        <div class="text-xs font-bold tabular-nums">
+                          我方 ${res.playerFinal} vs 系統 ${res.cpuFinal}
+                        </div>
+                        <div class="text-[11px] pt-0.5 font-semibold">
+                          ${
+                            res.outcome === "win"
+                              ? res.coinEarned > 0
+                                ? `<span class="text-amber-700 font-black">獲得 +${res.coinEarned} 金幣！</span>`
+                                : `<span class="text-stone-500">今日首勝金幣已領取過囉</span>`
+                              : `<span class="text-stone-500">未獲得金幣，可再接再厲！</span>`
+                          }
+                        </div>
+                      </div>`
+                    : `<div class="w-full p-3 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950">
+                         <div class="font-bold">加成分類：？？？</div>
+                         <div class="text-[11px] text-amber-800/85 mt-0.5">雙方 Set 完畢並點擊決鬥後揭曉</div>
+                       </div>`
+                }
+
+                <button
+                  type="button"
+                  onclick="executeDuelBattle()"
+                  ${!selectedEntry || !cpuSpot ? "disabled" : ""}
+                  class="w-full px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-600 hover:brightness-105 text-white font-extrabold text-sm shadow-md active:scale-[0.98] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  ⚔️ 雙方 Set 完成・開始比拼！
+                </button>
+
+                <button
+                  type="button"
+                  onclick="rerollDuelOpponent()"
+                  class="w-full px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 text-xs font-semibold transition cursor-pointer"
+                >
+                  🔄 換一張系統對手卡
+                </button>
+              </div>
+
+              <!-- CPU Side -->
+              <div class="lg:col-span-4 flex flex-col items-center space-y-2">
+                <div class="text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-900">
+                  系統隨機對手（基礎戰力）
+                </div>
+                ${
+                  cpuSpot
+                    ? `<div class="ygo-card-slot">
+                         <div class="ygo-card-scaler scale-grid">
+                           ${renderYgoCardHtml(cpuSpot, "N", { flippable: false, displayPower: Number(cpuSpot.power) || 0 })}
+                         </div>
+                       </div>
+                       <div class="text-xs font-bold text-stone-700">
+                         基礎戰力：<span class="text-base text-rose-700 font-black tabular-nums">${Number(cpuSpot.power) || 0}</span>
+                         ${res ? (res.cpuMatched ? `<span class="ml-1 text-rose-600 font-black">×1.2 → ${res.cpuFinal}</span>` : `<span class="ml-1 text-stone-500">→ ${res.cpuFinal}</span>`) : ""}
+                       </div>`
+                    : `<div class="text-xs text-stone-400">卡池無資料</div>`
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Player Hand Selector -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">選擇你的出戰卡片（顯示未加成基礎戰力）</h4>
+                <p class="text-xs text-stone-500">已持有 ${ownedEntries.length} 張卡片，點選任一張即可 Set 至左側出戰位。</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${catChips}</div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-[420px] overflow-y-auto pr-1">
+              ${handGridHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderArenaRestrictedHtml(restrictedDoneToday) {
+      const restriction = getDailyRestrictionForToday();
+      const opp = ensureRestrictedCpuOpponent(false);
+      const ownedEntries = getOwnedCardEntries();
+
+      // 篩選同時符合「當日城市」與「當日分類」的已持有卡片
+      const eligibleEntries = ownedEntries.filter(
+        (e) => e.spot.city === restriction.city && e.spot.category === restriction.category
+      );
+
+      // 若之前選的卡不符合今日限制則清除
+      if (
+        arenaState.restricted.selectedCardKey &&
+        !eligibleEntries.some((e) => e.key === arenaState.restricted.selectedCardKey)
+      ) {
+        arenaState.restricted.selectedCardKey = null;
+      }
+
+      const selectedEntry = eligibleEntries.find((e) => e.key === arenaState.restricted.selectedCardKey) || null;
+      const res = arenaState.restricted.result;
+      const cpuPower = opp ? getEffectivePower(opp.spot.power, opp.rarity) : 0;
+
+      const eligibleGridHtml = eligibleEntries.length === 0
+        ? `<div class="col-span-full py-10 text-center space-y-2 bg-rose-50/60 border border-dashed border-rose-300 rounded-2xl p-4">
+             <div class="text-sm font-bold text-rose-900">你目前沒有同時符合「${escapeHtml(restriction.city)} × ${escapeHtml(restriction.category)}」的卡片</div>
+             <p class="text-xs text-stone-600">唯有同時符合今日指定城市與分類的卡片才能出戰，快去抽卡台試試手氣或明天再來挑戰吧！</p>
+           </div>`
+        : eligibleEntries.map((entry) => {
+            const isSelected = selectedEntry && selectedEntry.key === entry.key;
+            return `
+              <div
+                role="button"
+                tabindex="0"
+                onclick="selectRestrictedCard('${escapeAttr(entry.key)}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRestrictedCard('${escapeAttr(entry.key)}');}"
+                class="rounded-2xl p-2.5 border-2 transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                  isSelected
+                    ? "border-rose-600 bg-rose-50/70 shadow-md ring-2 ring-rose-300"
+                    : "border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0]"
+                }"
+              >
+                <div class="flex items-center justify-between gap-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+                  <span class="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md tabular-nums">
+                    等級戰力 ${entry.effectivePower}
+                  </span>
+                </div>
+                <div class="font-serif-tc font-bold text-xs sm:text-sm text-stone-900 truncate" title="${escapeAttr(entry.spot.name)}">
+                  ${escapeHtml(entry.spot.name)}
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-stone-500">
+                  <span>${escapeHtml(entry.spot.city)}</span>
+                  <span>${escapeHtml(entry.spot.category)}</span>
+                </div>
+                <div class="text-center pt-1">
+                  <span class="inline-block w-full py-1 rounded-lg text-[11px] font-bold ${
+                    isSelected ? "bg-rose-600 text-white" : "bg-stone-200/80 text-stone-700"
+                  }">
+                    ${isSelected ? "★ 已選為出戰卡" : "選擇出戰"}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      return `
+        <div class="space-y-5">
+          <!-- Rules & Today's Restriction Banner -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-900">模式二</span>
+                <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">限制單挑（每日限定城市 × 分類・稀有度等級戰力）</h3>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full ${
+                restrictedDoneToday ? "bg-stone-200 text-stone-600" : "bg-amber-100 text-amber-900 border border-amber-300"
+              }">
+                ${restrictedDoneToday ? "今日首勝 20 金幣已領（仍可無限次練習）" : "今日首勝獎勵：+20 金幣（每日限領 1 次，不累積）"}
+              </span>
+            </div>
+
+            <!-- Today's Restriction Highlight Box -->
+            <div class="rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-rose-100 border-2 border-amber-400 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-amber-900">📅 今日出戰條件限制（${escapeHtml(restriction.dateStr || getTodayDateString())} 每日隨機更換）</div>
+                <div class="font-serif-tc text-lg sm:text-2xl font-black text-stone-900 mt-0.5">
+                  限定城市：<span class="text-rose-700 underline decoration-amber-400">${escapeHtml(restriction.city)}</span>
+                  <span class="mx-2 text-stone-400">＋</span>
+                  限定分類：<span class="text-emerald-800 underline decoration-amber-400">${escapeHtml(restriction.category)}</span>
+                </div>
+              </div>
+              <div class="text-xs font-bold px-3.5 py-2 rounded-xl bg-white/90 border border-amber-300 text-stone-800">
+                你符合條件的卡片：<span class="text-base font-black text-[#1e6f5c] tabular-nums">${eligibleEntries.length}</span> 張
+              </div>
+            </div>
+
+            <ul class="text-xs text-stone-600 grid grid-cols-1 md:grid-cols-3 gap-2 bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80">
+              <li><strong>① 雙重條件限制：</strong>唯有<strong>同時符合</strong>今日城市與分類限制的卡片才能出戰。</li>
+              <li><strong>② 等級加成戰力：</strong>依卡片稀有度（N / R / SR / UR）顯示的實際加成戰力比拼，無額外隨機分類加成。</li>
+              <li><strong>③ 勝負與獎勵：</strong>戰力大者勝！勝方獲得 <strong>20 金幣</strong>（每日限領 1 次），敗方或平手無獎勵。</li>
+            </ul>
+          </div>
+
+          <!-- Battle Stage -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-11 gap-5 items-center">
+              <!-- Player Side -->
+              <div class="lg:col-span-4 flex flex-col items-center space-y-2">
+                <div class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900">
+                  我方限定出戰卡（等級加成戰力）
+                </div>
+                ${
+                  selectedEntry
+                    ? `<div class="ygo-card-slot">
+                         <div class="ygo-card-scaler scale-grid">
+                           ${renderYgoCardHtml(selectedEntry.spot, selectedEntry.rarity, { flippable: false, displayPower: selectedEntry.effectivePower })}
+                         </div>
+                       </div>
+                       <div class="text-xs font-bold text-stone-700">
+                         ${selectedEntry.rarity} 級戰力：<span class="text-base text-emerald-700 font-black tabular-nums">${selectedEntry.effectivePower}</span>
+                       </div>`
+                    : `<div class="w-[214px] h-[298px] rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 flex flex-col items-center justify-center text-center p-4 text-stone-400">
+                         <span class="text-3xl mb-2">🎯</span>
+                         <span class="text-xs font-bold text-stone-600">請選擇符合今日限制的卡片</span>
+                         <span class="text-[11px] mt-1">${escapeHtml(restriction.city)} × ${escapeHtml(restriction.category)}</span>
+                       </div>`
+                }
+              </div>
+
+              <!-- Center VS -->
+              <div class="lg:col-span-3 flex flex-col items-center text-center space-y-3 py-2">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white font-serif-tc font-black text-xl flex items-center justify-center shadow-md">
+                  VS
+                </div>
+
+                ${
+                  res
+                    ? `<div class="w-full p-3.5 rounded-2xl border space-y-1.5 animate-card-in ${
+                        res.outcome === "win"
+                          ? "bg-emerald-50 border-emerald-300 text-emerald-950"
+                          : res.outcome === "draw"
+                            ? "bg-amber-50 border-amber-300 text-amber-950"
+                            : "bg-stone-100 border-stone-300 text-stone-800"
+                      }">
+                        <div class="text-lg font-serif-tc font-black ${
+                          res.outcome === "win" ? "text-emerald-700" : res.outcome === "draw" ? "text-amber-700" : "text-rose-700"
+                        }">
+                          ${res.outcome === "win" ? "🎉 限制挑戰勝利！" : res.outcome === "draw" ? "🤝 雙方平手！" : "💥 挑戰落敗"}
+                        </div>
+                        <div class="text-xs font-bold tabular-nums">
+                          我方 ${res.playerPower} vs 系統 ${res.cpuPower}
+                        </div>
+                        <div class="text-[11px] pt-0.5 font-semibold">
+                          ${
+                            res.outcome === "win"
+                              ? res.coinEarned > 0
+                                ? `<span class="text-amber-700 font-black">獲得 +${res.coinEarned} 金幣！</span>`
+                                : `<span class="text-stone-500">今日首勝金幣已領取過囉</span>`
+                              : `<span class="text-stone-500">未獲得金幣，換張高稀有度卡試試！</span>`
+                          }
+                        </div>
+                      </div>`
+                    : `<div class="w-full p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-600">
+                         直接比拼卡片稀有度加成後的戰力數值！
+                       </div>`
+                }
+
+                <button
+                  type="button"
+                  onclick="executeRestrictedBattle()"
+                  ${!selectedEntry || !opp ? "disabled" : ""}
+                  class="w-full px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 hover:brightness-105 text-white font-extrabold text-sm shadow-md active:scale-[0.98] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  🎯 開始限制單挑！
+                </button>
+
+                <button
+                  type="button"
+                  onclick="rerollRestrictedOpponent()"
+                  class="w-full px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 text-xs font-semibold transition cursor-pointer"
+                >
+                  🔄 換一張系統對手卡
+                </button>
+              </div>
+
+              <!-- CPU Side -->
+              <div class="lg:col-span-4 flex flex-col items-center space-y-2">
+                <div class="text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-900">
+                  系統隨機對手（${opp ? opp.rarity : "N"} 級戰力）
+                </div>
+                ${
+                  opp
+                    ? `<div class="ygo-card-slot">
+                         <div class="ygo-card-scaler scale-grid">
+                           ${renderYgoCardHtml(opp.spot, opp.rarity, { flippable: false, displayPower: cpuPower })}
+                         </div>
+                       </div>
+                       <div class="text-xs font-bold text-stone-700">
+                         ${opp.rarity} 級戰力：<span class="text-base text-rose-700 font-black tabular-nums">${cpuPower}</span>
+                       </div>`
+                    : `<div class="text-xs text-stone-400">卡池無資料</div>`
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Eligible Hand Selector -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div>
+              <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">
+                今日可出戰手牌（${escapeHtml(restriction.city)} ＋ ${escapeHtml(restriction.category)}）
+              </h4>
+              <p class="text-xs text-stone-500">僅列出你已擁有且同時符合今日雙重條件的卡片。</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-[380px] overflow-y-auto pr-1">
+              ${eligibleGridHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderArenaYushanHtml() {
+      const ownedEntries = getOwnedCardEntries();
+      // 清理已不存在的選卡
+      arenaState.yushan.selectedKeys = arenaState.yushan.selectedKeys.filter((k) =>
+        ownedEntries.some((e) => e.key === k)
+      );
+
+      const selectedEntries = arenaState.yushan.selectedKeys
+        .map((k) => ownedEntries.find((e) => e.key === k))
+        .filter(Boolean);
+
+      // 即時預覽 3 張卡的同縣市 / 同分類狀態（不提前洩漏最終高度，保持攀登儀式感，或顯示加成提示）
+      const isThreeSelected = selectedEntries.length === 3;
+      const sameCityPreview = isThreeSelected && Boolean(selectedEntries[0].spot.city) && selectedEntries.every((e) => e.spot.city === selectedEntries[0].spot.city);
+      const sameCatPreview = isThreeSelected && Boolean(selectedEntries[0].spot.category) && selectedEntries.every((e) => e.spot.category === selectedEntries[0].spot.category);
+
+      const climbRes = arenaState.yushan.lastClimbResult;
+      const bestHeight = Math.min(YUSHAN_MAX_HEIGHT, player.yushanBestHeight || 0);
+      const bestPct = Math.min(100, Math.round((bestHeight / YUSHAN_MAX_HEIGHT) * 100));
+
+      // 篩選器選項
+      const ownedCities = Array.from(new Set(ownedEntries.map((e) => e.spot.city))).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+      const cityOptionsHtml = `<option value="ALL">全部城市</option>` + ownedCities.map((c) => `<option value="${escapeAttr(c)}" ${arenaState.yushan.filterCity === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+      const catOptionsHtml = `<option value="ALL">全部分類</option>` + CATEGORIES.map((c) => `<option value="${escapeAttr(c)}" ${arenaState.yushan.filterCat === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+
+      const filteredHand = ownedEntries.filter((e) => {
+        if (arenaState.yushan.filterCity !== "ALL" && e.spot.city !== arenaState.yushan.filterCity) return false;
+        if (arenaState.yushan.filterCat !== "ALL" && e.spot.category !== arenaState.yushan.filterCat) return false;
+        return true;
+      });
+
+      const slotsHtml = [0, 1, 2].map((slotIdx) => {
+        const entry = selectedEntries[slotIdx];
+        if (!entry) {
+          return `
+            <div class="rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/90 p-4 flex flex-col items-center justify-center text-center min-h-[156px]">
+              <span class="w-8 h-8 rounded-full bg-stone-200 text-stone-500 font-bold text-xs flex items-center justify-center mb-1.5">
+                ${slotIdx + 1}
+              </span>
+              <span class="text-xs font-bold text-stone-600">出戰卡位 #${slotIdx + 1}</span>
+              <span class="text-[11px] text-stone-400 mt-0.5">從下方點選卡牌加入</span>
+            </div>
+          `;
+        }
+        return `
+          <div
+            role="button"
+            tabindex="0"
+            onclick="toggleYushanCardSelection('${escapeAttr(entry.key)}')"
+            class="rounded-2xl border-2 border-emerald-600 bg-gradient-to-br from-emerald-50 to-amber-50/70 p-3.5 flex flex-col justify-between gap-2 shadow-xs cursor-pointer hover:border-rose-500 transition min-h-[156px]"
+            title="點擊移除此卡片"
+          >
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+              <span class="text-[11px] font-bold text-rose-600">✕ 移除</span>
+            </div>
+            <div>
+              <div class="font-serif-tc font-black text-sm text-stone-900 truncate">${escapeHtml(entry.spot.name)}</div>
+              <div class="text-[11px] text-stone-600 mt-0.5">${escapeHtml(entry.spot.city)} · ${escapeHtml(entry.spot.category)}</div>
+            </div>
+            <div class="pt-1 border-t border-emerald-200/80 flex items-center justify-between text-xs">
+              <span class="text-stone-500">等級戰力</span>
+              <span class="font-black text-emerald-800 text-sm tabular-nums">${entry.effectivePower}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const milestonesHtml = YUSHAN_MILESTONES.map((m) => {
+        const claimed = Boolean(player.yushanClaimedMilestones[m.id]);
+        return `
+          <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${
+            claimed
+              ? "bg-emerald-50/80 border-emerald-300 text-emerald-950"
+              : "bg-stone-50 border-stone-200 text-stone-700"
+          }">
+            <div>
+              <div class="text-xs font-black">${escapeHtml(m.label)}</div>
+              <div class="text-[11px] text-amber-800 font-bold mt-0.5">首次達成獎勵：+${m.coins.toLocaleString()} 金幣</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${
+              claimed ? "bg-emerald-600 text-white" : "bg-stone-200 text-stone-500"
+            }">
+              ${claimed ? "已領取 ✓" : "未達成"}
+            </span>
+          </div>
+        `;
+      }).join("");
+
+      const yushanSvgFallback = `
+        <svg viewBox="0 0 800 320" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="yushanSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0f2942"/>
+              <stop offset="55%" stop-color="#1e6091"/>
+              <stop offset="100%" stop-color="#90e0ef"/>
+            </linearGradient>
+          </defs>
+          <rect width="800" height="320" fill="url(#yushanSky)"/>
+          <circle cx="650" cy="70" r="34" fill="#fde047" opacity="0.85"/>
+          <polygon points="120,320 400,48 680,320" fill="#1b4332"/>
+          <polygon points="400,48 335,130 375,122 400,145 430,120 465,132" fill="#f8fafc" opacity="0.92"/>
+          <polygon points="0,320 220,145 450,320" fill="#2d6a4f" opacity="0.9"/>
+          <polygon points="360,320 590,135 800,320" fill="#143628" opacity="0.92"/>
+          <text x="28" y="44" fill="#fef08a" font-size="20" font-weight="bold">玉山主峰 · 海拔 3,952 公尺</text>
+        </svg>
+      `;
+
+      const handGridHtml = ownedEntries.length === 0
+        ? `<div class="col-span-full py-10 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-sm">
+             你目前尚未持有任何卡片，請先前往「抽卡台」抽卡後再來挑戰玉山！
+           </div>`
+        : filteredHand.length === 0
+          ? `<div class="col-span-full py-8 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-xs">
+               目前篩選條件下無卡片，請調整城市或分類篩選。
+             </div>`
+          : filteredHand.map((entry) => {
+              const isSelected = arenaState.yushan.selectedKeys.includes(entry.key);
+              return `
+                <div
+                  role="button"
+                  tabindex="0"
+                  onclick="toggleYushanCardSelection('${escapeAttr(entry.key)}')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleYushanCardSelection('${escapeAttr(entry.key)}');}"
+                  class="rounded-2xl p-2.5 border-2 transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    isSelected
+                      ? "border-emerald-600 bg-emerald-50/80 shadow-md ring-2 ring-emerald-300"
+                      : "border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0]"
+                  }"
+                >
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+                    <span class="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md tabular-nums">
+                      戰力 ${entry.effectivePower}
+                    </span>
+                  </div>
+                  <div class="font-serif-tc font-bold text-xs sm:text-sm text-stone-900 truncate" title="${escapeAttr(entry.spot.name)}">
+                    ${escapeHtml(entry.spot.name)}
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-stone-500">
+                    <span>${escapeHtml(entry.spot.city)}</span>
+                    <span>${escapeHtml(entry.spot.category)}</span>
+                  </div>
+                  <div class="text-center pt-1">
+                    <span class="inline-block w-full py-1 rounded-lg text-[11px] font-bold ${
+                      isSelected ? "bg-emerald-700 text-white" : "bg-stone-200/80 text-stone-700"
+                    }">
+                      ${isSelected ? "✓ 已編入隊伍" : "+ 加入攀登隊"}
+                    </span>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+      return `
+        <div class="space-y-5">
+          <!-- Yushan Hero Banner with Real Elevation & Photo -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl overflow-hidden shadow-sm">
+            <div class="relative h-52 sm:h-64 w-full bg-slate-900 overflow-hidden">
+              <img
+                src="${YUSHAN_IMAGE_URL}"
+                alt="玉山主峰（海拔 3,952 公尺）"
+                class="w-full h-full object-cover object-center"
+                onerror="this.outerHTML=${JSON.stringify(yushanSvgFallback)}"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent"></div>
+              <div class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-wrap items-end justify-between gap-3 text-white">
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-stone-950 mb-1.5">
+                    模式三・臺灣第一高峰挑戰
+                  </span>
+                  <h3 class="font-serif-tc text-2xl sm:text-3xl font-black tracking-wide drop-shadow">
+                    玉山征服戰（最高海拔 ${YUSHAN_MAX_HEIGHT.toLocaleString()} 公尺）
+                  </h3>
+                  <p class="text-xs sm:text-sm text-amber-100/95 mt-0.5">
+                    編組 3 張卡牌出戰，以戰力加總 × 10 公尺計算攀登高度！
+                  </p>
+                </div>
+                <div class="px-4 py-2 rounded-2xl bg-black/55 backdrop-blur-xs border border-white/20 text-right">
+                  <div class="text-[11px] text-amber-200">歷史最高攀登紀錄</div>
+                  <div class="text-lg sm:text-xl font-black text-amber-300 tabular-nums">
+                    ${bestHeight >= YUSHAN_MAX_HEIGHT ? "已抵達玉山最高點（3,952m）" : `${bestHeight.toLocaleString()} / ${YUSHAN_MAX_HEIGHT.toLocaleString()} 公尺（${bestPct}%）`}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rules & Synergy Explanation -->
+            <div class="p-5 sm:p-6 space-y-4">
+              <ul class="text-xs text-stone-600 grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80">
+                <li><strong>① 高度換算公式：</strong>選出 3 張卡牌，依稀有度等級戰力加總後 <strong>×10 公尺</strong>（例如總戰力 100 = 攀登 1,000 公尺）。</li>
+                <li><strong>② 同城 / 同分類共鳴：</strong>3 張同縣市 <strong>×1.1</strong>、3 張同分類 <strong>×1.1</strong>（僅 2 張相同無效）；同時符合則 <strong>×1.21</strong>。</li>
+                <li><strong>③ 登頂上限與首達獎勵：</strong>最高可達玉山海拔 <strong>3,952 公尺</strong>（超過時顯示「您已抵達玉山最高點」），首次達標可領高額金幣！</li>
+              </ul>
+
+              <!-- 4 Height Milestones -->
+              <div>
+                <div class="text-xs font-bold text-stone-800 mb-2">高度首次達成里程碑獎勵（每階段限領一次，不可重複刷取）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  ${milestonesHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Card Team Builder & Climb Result -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">
+                  攀登隊伍編組（已選 ${selectedEntries.length} / 3 張）
+                </h4>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                  ${
+                    isThreeSelected
+                      ? `
+                        <span class="px-2.5 py-0.5 rounded-full font-bold ${sameCityPreview ? "bg-amber-100 text-amber-900 border border-amber-300" : "bg-stone-100 text-stone-400"}">
+                          ${sameCityPreview ? `✓ 三張同縣市（${escapeHtml(selectedEntries[0].spot.city)}）×1.1` : "未觸發三張同縣市"}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full font-bold ${sameCatPreview ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-stone-100 text-stone-400"}">
+                          ${sameCatPreview ? `✓ 三張同分類（${escapeHtml(selectedEntries[0].spot.category)}）×1.1` : "未觸發三張同分類"}
+                        </span>
+                      `
+                      : `<span class="text-stone-500">選滿 3 張同縣市或同分類卡牌可觸發戰力共鳴倍率！</span>`
+                  }
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="clearYushanSelection()"
+                  ${selectedEntries.length === 0 ? "disabled" : ""}
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 transition cursor-pointer disabled:opacity-40"
+                >
+                  清空隊伍
+                </button>
+                <button
+                  type="button"
+                  onclick="executeYushanClimb()"
+                  ${selectedEntries.length !== 3 ? "disabled" : ""}
+                  class="px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#1e6f5c] to-emerald-600 hover:brightness-105 text-white shadow-md active:scale-[0.98] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  🏔️ 開始攀登玉山！
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${slotsHtml}
+            </div>
+
+            ${
+              climbRes
+                ? `<div class="rounded-2xl p-5 border-2 animate-card-in space-y-3 ${
+                    climbRes.reachedSummit
+                      ? "bg-gradient-to-r from-amber-100 via-yellow-50 to-emerald-100 border-amber-400"
+                      : "bg-emerald-50/80 border-emerald-300"
+                  }">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div class="text-xs font-bold text-stone-600">本次玉山攀登結算結果</div>
+                        <div class="font-serif-tc text-2xl sm:text-3xl font-black mt-0.5 ${
+                          climbRes.reachedSummit ? "text-amber-900" : "text-emerald-900"
+                        }">
+                          ${
+                            climbRes.reachedSummit
+                              ? "👑 您已抵達玉山最高點"
+                              : `⛰️ 本次攀登高度：${climbRes.cappedMeters.toLocaleString()} 公尺`
+                          }
+                        </div>
+                      </div>
+                      ${
+                        climbRes.newlyEarnedCoins > 0
+                          ? `<div class="px-4 py-2 rounded-2xl bg-amber-400 text-stone-950 font-black text-sm shadow-xs">
+                               🎉 首次達標獲得 +${climbRes.newlyEarnedCoins.toLocaleString()} 金幣！
+                             </div>`
+                          : `<div class="px-3 py-1.5 rounded-xl bg-white/80 border border-stone-200 text-xs font-semibold text-stone-600">
+                               本次未觸發新的首次達標獎勵
+                             </div>`
+                      }
+                    </div>
+
+                    <div class="text-xs text-stone-700 flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-black/10 tabular-nums">
+                      <span>三卡原始戰力加總：<strong>${climbRes.rawPowerSum}</strong></span>
+                      <span>共鳴倍率：<strong>×${climbRes.multiplier}</strong>${
+                        climbRes.sameCity && climbRes.sameCategory
+                          ? "（同縣市 ×1.1 且 同分類 ×1.1）"
+                          : climbRes.sameCity
+                            ? "（三張同縣市 ×1.1）"
+                            : climbRes.sameCategory
+                              ? "（三張同分類 ×1.1）"
+                              : "（無同城/同分類加成）"
+                      }</span>
+                      <span>最終戰力總和：<strong>${climbRes.finalPowerSum}</strong>（×10 公尺）</span>
+                    </div>
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <!-- Player Hand Selector for Yushan -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">選擇出戰卡牌（共持有 ${ownedEntries.length} 張）</h4>
+                <p class="text-xs text-stone-500">可依城市或分類快速篩選，湊齊 3 張同縣市或同分類觸發高倍率！</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  onchange="setYushanFilterCity(this.value)"
+                  class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs font-semibold text-stone-800"
+                >
+                  ${cityOptionsHtml}
+                </select>
+                <select
+                  onchange="setYushanFilterCat(this.value)"
+                  class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs font-semibold text-stone-800"
+                >
+                  ${catOptionsHtml}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-[420px] overflow-y-auto pr-1">
+              ${handGridHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderAll() {
       const { claimableRewardsCount } = syncCollectorProgress(false);
       renderHudAndStats();
@@ -3046,6 +4331,7 @@
       if (activeTab === "album") renderAlbum();
       if (activeTab === "library") renderLibrary();
       if (activeTab === "collector") renderCollector();
+      if (activeTab === "arena") renderArena();
     }
 
     function showBanner({ type, title, text }) {
