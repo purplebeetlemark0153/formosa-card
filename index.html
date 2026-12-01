@@ -637,6 +637,11 @@
 
       <!-- Coin & Progress Pills + Utilities -->
       <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div id="hudEquippedTitleWrap" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border border-amber-300 text-amber-950 text-xs font-bold shadow-xs" title="目前佩戴稱號（可於收藏家分頁切換）">
+          <span>🏅</span>
+          <span id="hudEquippedTitleText">尚無稱號</span>
+        </div>
+
         <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-300/80 shadow-xs" title="目前持有金幣">
           <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white text-xs font-bold">¥</span>
           <span class="text-xs text-amber-900 font-medium">金幣</span>
@@ -655,6 +660,16 @@
         >
           <span>匯入 JSON</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Home Title Medal Strip -->
+    <div id="homeTitleStrip" class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-2 text-xs">
+      <div class="flex items-center gap-2 overflow-x-auto py-0.5 no-scrollbar">
+        <span class="shrink-0 font-bold text-stone-600">已獲稱號獎牌：</span>
+        <div id="homeTitleMedalsList" class="flex items-center gap-1.5">
+          <span class="text-stone-400">尚未解鎖稱號，前往「收藏家」查看達成條件</span>
+        </div>
       </div>
     </div>
 
@@ -680,9 +695,10 @@
       </button>
       <button
         data-tab="collector"
-        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer border-t border-[#efe9dc]/80 sm:border-t-0"
+        class="tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer border-t border-[#efe9dc]/80 sm:border-t-0 relative inline-flex items-center justify-center gap-1"
       >
-        收藏家
+        <span>收藏家</span>
+        <span id="tabCollectorBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-600 text-white leading-tight">0</span>
       </button>
       <button
         data-tab="arena"
@@ -1014,17 +1030,90 @@
 
     <!-- ==================== TAB 4: COLLECTOR (收藏家) ==================== -->
     <section id="tab-collector" class="hidden space-y-5">
-      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-6 sm:p-10 shadow-sm text-center space-y-3">
-        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">
-          收藏家殿堂・規劃預留區
-        </span>
-        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
-          收藏家（稱號系統・收藏任務）
-        </h2>
-        <p class="text-xs sm:text-sm text-stone-500 max-w-lg mx-auto leading-relaxed">
-          此區域已預留為「收藏家」玩法舞台，未來將放置旅人稱號成就與各類地景收藏任務挑戰。
-        </p>
-        <div id="collectorStage" class="pt-4"></div>
+      <!-- Collector Header & Sub-directory Switcher -->
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-7 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-3 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 mb-1">
+              收藏家殿堂・榮譽與里程碑
+            </span>
+            <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
+              收藏家（稱號系統・獎勵系統）
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+              達成指定收集條件即可自動點亮專屬稱號獎牌並展示於首頁；完成成就里程碑可領取一次性金幣獎勵！
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3 text-xs">
+            <div class="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-center">
+              <div class="text-stone-500">已解鎖稱號</div>
+              <div id="collectorTitleStat" class="text-base font-black text-amber-800 tabular-nums">0 / 0</div>
+            </div>
+            <div class="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+              <div class="text-stone-500">已領取獎勵</div>
+              <div id="collectorRewardStat" class="text-base font-black text-emerald-800 tabular-nums">0 / 0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-directory Switcher Buttons -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#efe9dc]">
+          <button
+            id="btnSubTabTitles"
+            type="button"
+            onclick="switchCollectorSubTab('titles')"
+            class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#1e6f5c] text-white shadow-xs"
+          >
+            🏅 稱號系統（獎牌展示牆）
+          </button>
+          <button
+            id="btnSubTabRewards"
+            type="button"
+            onclick="switchCollectorSubTab('rewards')"
+            class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5"
+          >
+            <span>🪙 獎勵系統（成就金幣）</span>
+            <span id="subTabRewardBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-600 text-white">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-directory 1: Title System -->
+      <div id="collectorSubTitles" class="space-y-4">
+        <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-serif-tc text-lg font-bold text-stone-900">稱號獎牌展示牆</h3>
+              <p class="text-xs text-stone-500">已解鎖的稱號會自動亮起，並全部展示於首頁獎牌列中。</p>
+            </div>
+            <div id="equippedTitleStatusText" class="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+              目前佩戴：尚未佩戴稱號
+            </div>
+          </div>
+          <div id="titlesMedalGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- Sub-directory 2: Reward System -->
+      <div id="collectorSubRewards" class="hidden space-y-4">
+        <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-serif-tc text-lg font-bold text-stone-900">成就獎勵清單（僅限首次達成領取）</h3>
+              <p class="text-xs text-stone-500">達成條件後點擊「領取金幣」即可入帳，每項成就限領一次。</p>
+            </div>
+            <button
+              id="btnClaimAllRewards"
+              type="button"
+              onclick="claimAllAvailableRewards()"
+              class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-stone-950 shadow-sm transition cursor-pointer"
+            >
+              一鍵領取全部可領獎勵
+            </button>
+          </div>
+          <div id="rewardsTaskList" class="space-y-3"></div>
+        </div>
       </div>
     </section>
 
@@ -1173,7 +1262,10 @@
         totalPulls: 0,
         totalDismantled: 0,
         totalRefundCoins: 0,
-        dismantleHistory: []
+        dismantleHistory: [],
+        unlockedTitles: {},
+        equippedTitleId: null,
+        claimedRewards: {}
       };
     }
 
@@ -1248,7 +1340,9 @@
             ...createDefaultPlayerState(),
             ...parsed,
             ownedCards: typeof parsed.ownedCards === "object" && parsed.ownedCards !== null ? parsed.ownedCards : {},
-            dismantleHistory: Array.isArray(parsed.dismantleHistory) ? parsed.dismantleHistory : []
+            dismantleHistory: Array.isArray(parsed.dismantleHistory) ? parsed.dismantleHistory : [],
+            unlockedTitles: typeof parsed.unlockedTitles === "object" && parsed.unlockedTitles !== null ? parsed.unlockedTitles : {},
+            claimedRewards: typeof parsed.claimedRewards === "object" && parsed.claimedRewards !== null ? parsed.claimedRewards : {}
           };
         }
       } catch (err) {
@@ -1299,6 +1393,7 @@
     const { state: player, loginBannerMessage } = loadAndProcessPlayerState();
 
     let activeTab = "gacha";
+    let collectorSubTab = "titles";
     let albumMode = "cover";
     let albumPageIndex = 0;
     let albumSpread = window.innerWidth >= 1024 ? "double" : "single";
@@ -1483,6 +1578,812 @@
       return spots[idx];
     }
 
+    /* ================= 收藏家系統：可持續擴充之稱號與獎勵設定表 ================= */
+    function buildCollectionMetrics() {
+      const ownedKeys = Object.keys(player.ownedCards);
+      const uniqueCardCount = ownedKeys.length; // N/R/SR/UR 視為不同張
+      const spotMap = new Map();
+      spots.forEach((s) => spotMap.set(s.id, s));
+
+      // 1. 同一張卡片擁有的稀有度種類數
+      const spotRaritySets = new Map();
+      // 2. 各分類底下擁有的不重複卡片數（N/R/SR/UR 分開計算）
+      const categoryUniqueCardCounts = new Map();
+      CATEGORIES.forEach((c) => categoryUniqueCardCounts.set(c, 0));
+      // 3. 各分類擁有的 UR 張數
+      const categoryUrCounts = new Map();
+      CATEGORIES.forEach((c) => categoryUrCounts.set(c, 0));
+      // 4. 各城市擁有的不同分類集合
+      const cityCategorySets = new Map();
+      // 5. 各城市擁有的不同行政區集合
+      const cityDistrictSets = new Map();
+      // 6. 各分類擁有的不同城市集合
+      const categoryCitySets = new Map();
+
+      ownedKeys.forEach((key) => {
+        const sepIdx = key.lastIndexOf("__");
+        if (sepIdx === -1) return;
+        const spotId = key.slice(0, sepIdx);
+        const rarity = key.slice(sepIdx + 2);
+        const spot = spotMap.get(spotId);
+        if (!spot) return;
+
+        if (!spotRaritySets.has(spotId)) spotRaritySets.set(spotId, new Set());
+        spotRaritySets.get(spotId).add(rarity);
+
+        categoryUniqueCardCounts.set(spot.category, (categoryUniqueCardCounts.get(spot.category) || 0) + 1);
+
+        if (rarity === "UR") {
+          categoryUrCounts.set(spot.category, (categoryUrCounts.get(spot.category) || 0) + 1);
+        }
+
+        if (spot.city && spot.city !== "未標示城市") {
+          if (!cityCategorySets.has(spot.city)) cityCategorySets.set(spot.city, new Set());
+          cityCategorySets.get(spot.city).add(spot.category);
+
+          if (spot.district) {
+            if (!cityDistrictSets.has(spot.city)) cityDistrictSets.set(spot.city, new Set());
+            cityDistrictSets.get(spot.city).add(spot.district);
+          }
+
+          if (!categoryCitySets.has(spot.category)) categoryCitySets.set(spot.category, new Set());
+          categoryCitySets.get(spot.category).add(spot.city);
+        }
+      });
+
+      let maxRaritiesOnSingleSpot = 0;
+      spotRaritySets.forEach((set) => {
+        if (set.size > maxRaritiesOnSingleSpot) maxRaritiesOnSingleSpot = set.size;
+      });
+
+      let maxSingleCategoryUniqueCards = 0;
+      categoryUniqueCardCounts.forEach((cnt) => {
+        if (cnt > maxSingleCategoryUniqueCards) maxSingleCategoryUniqueCards = cnt;
+      });
+
+      let maxCategoriesInSingleCity = 0;
+      cityCategorySets.forEach((set) => {
+        if (set.size > maxCategoriesInSingleCity) maxCategoriesInSingleCity = set.size;
+      });
+
+      let maxDistrictsInSingleCity = 0;
+      cityDistrictSets.forEach((set) => {
+        if (set.size > maxDistrictsInSingleCity) maxDistrictsInSingleCity = set.size;
+      });
+
+      let maxCitiesInSingleCategory = 0;
+      categoryCitySets.forEach((set) => {
+        if (set.size > maxCitiesInSingleCategory) maxCitiesInSingleCategory = set.size;
+      });
+
+      let categoriesWithUrCount = 0;
+      CATEGORIES.forEach((c) => {
+        if ((categoryUrCounts.get(c) || 0) >= 1) categoriesWithUrCount += 1;
+      });
+
+      // 連續連號計算（依 parseSpotNumber 排序後之現有卡池連號，至少解鎖 1 稀有度即算亮燈）
+      const sortedSpots = [...spots].sort((a, b) => parseSpotNumber(a.id) - parseSpotNumber(b.id));
+      let maxConsecutiveRun = 0;
+      let currentRun = 0;
+      let prevNum = null;
+      sortedSpots.forEach((s) => {
+        const num = parseSpotNumber(s.id);
+        const unlocked = spotRaritySets.has(s.id);
+        if (unlocked) {
+          if (prevNum !== null && num === prevNum + 1) {
+            currentRun += 1;
+          } else {
+            currentRun = 1;
+          }
+          if (currentRun > maxConsecutiveRun) maxConsecutiveRun = currentRun;
+          prevNum = num;
+        } else {
+          currentRun = 0;
+          prevNum = null;
+        }
+      });
+
+      // 城市全制霸計算（該城市所有卡片皆至少解鎖 1 個稀有度）
+      function getCityUnlockStats(cityName) {
+        const citySpots = spots.filter((s) => s.city === cityName);
+        const total = citySpots.length;
+        const unlocked = citySpots.filter((s) => spotRaritySets.has(s.id)).length;
+        return {
+          total,
+          unlocked,
+          completed: total > 0 && unlocked === total
+        };
+      }
+
+      return {
+        totalPulls: player.totalPulls,
+        uniqueCardCount,
+        maxRaritiesOnSingleSpot,
+        maxSingleCategoryUniqueCards,
+        maxCategoriesInSingleCity,
+        maxDistrictsInSingleCity,
+        maxCitiesInSingleCategory,
+        categoriesWithUrCount,
+        maxConsecutiveRun,
+        getCityUnlockStats
+      };
+    }
+
+    // 稱號系統設定陣列（日後要新增稱號，只需在此陣列追加一筆物件即可）
+    const TITLES_CONFIG = [
+      {
+        id: "title_da_san_yuan",
+        name: "大三元",
+        icon: "🀄",
+        tier: "silver",
+        description: "收集到同一張卡片的 N、R、SR、UR 四個等級的任意三個",
+        evaluate: (m) => ({
+          unlocked: m.maxRaritiesOnSingleSpot >= 3,
+          current: Math.min(3, m.maxRaritiesOnSingleSpot),
+          target: 3,
+          unit: "階"
+        })
+      },
+      {
+        id: "title_da_si_xi",
+        name: "大四喜",
+        icon: "👑",
+        tier: "gold",
+        description: "收集到同一張卡片的 N、R、SR、UR 全部四個等級",
+        evaluate: (m) => ({
+          unlocked: m.maxRaritiesOnSingleSpot >= 4,
+          current: Math.min(4, m.maxRaritiesOnSingleSpot),
+          target: 4,
+          unit: "階"
+        })
+      },
+      {
+        id: "title_man_bai_zhe",
+        name: "滿百者",
+        icon: "💯",
+        tier: "bronze",
+        description: "收集到 100 張以上任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        evaluate: (m) => ({
+          unlocked: m.uniqueCardCount >= 100,
+          current: Math.min(100, m.uniqueCardCount),
+          target: 100,
+          unit: "張"
+        })
+      },
+      {
+        id: "title_wu_cheng_bai",
+        name: "伍乘佰",
+        icon: "🏛️",
+        tier: "gold",
+        description: "收集到 500 張以上任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        evaluate: (m) => ({
+          unlocked: m.uniqueCardCount >= 500,
+          current: Math.min(500, m.uniqueCardCount),
+          target: 500,
+          unit: "張"
+        })
+      },
+      {
+        id: "title_bai_fen_bai",
+        name: "百分百",
+        icon: "🔗",
+        tier: "gold",
+        description: "收集到任意連續 100 個連號的卡片（例如收集齊 TW-001 到 TW-100 的 100 張卡片）",
+        evaluate: (m) => ({
+          unlocked: m.maxConsecutiveRun >= 100,
+          current: Math.min(100, m.maxConsecutiveRun),
+          target: 100,
+          unit: "連號"
+        })
+      },
+      {
+        id: "title_taipei_king",
+        name: "臺北王",
+        icon: "🗼",
+        tier: "city",
+        description: "收集到全部 CITY 是臺北市的卡片（每張至少解鎖 1 個稀有度）",
+        evaluate: (m) => {
+          const st = m.getCityUnlockStats("臺北市");
+          return {
+            unlocked: st.completed,
+            current: st.unlocked,
+            target: st.total || 1,
+            unit: "處"
+          };
+        }
+      },
+      {
+        id: "title_taichung_king",
+        name: "臺中王",
+        icon: "🎭",
+        tier: "city",
+        description: "收集到全部 CITY 是臺中市的卡片（每張至少解鎖 1 個稀有度）",
+        evaluate: (m) => {
+          const st = m.getCityUnlockStats("臺中市");
+          return {
+            unlocked: st.completed,
+            current: st.unlocked,
+            target: st.total || 1,
+            unit: "處"
+          };
+        }
+      },
+      {
+        id: "title_tainan_king",
+        name: "臺南王",
+        icon: "🏯",
+        tier: "city",
+        description: "收集到全部 CITY 是臺南市的卡片（每張至少解鎖 1 個稀有度）",
+        evaluate: (m) => {
+          const st = m.getCityUnlockStats("臺南市");
+          return {
+            unlocked: st.completed,
+            current: st.unlocked,
+            target: st.total || 1,
+            unit: "處"
+          };
+        }
+      },
+      {
+        id: "title_kaohsiung_king",
+        name: "高雄王",
+        icon: "⚓",
+        tier: "city",
+        description: "收集到全部 CITY 是高雄市的卡片（每張至少解鎖 1 個稀有度）",
+        evaluate: (m) => {
+          const st = m.getCityUnlockStats("高雄市");
+          return {
+            unlocked: st.completed,
+            current: st.unlocked,
+            target: st.total || 1,
+            unit: "處"
+          };
+        }
+      },
+      {
+        id: "title_dan_diao_wang",
+        name: "單吊王",
+        icon: "🎯",
+        tier: "silver",
+        description: "收集到同一個分類底下的 100 張以上任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        evaluate: (m) => ({
+          unlocked: m.maxSingleCategoryUniqueCards >= 100,
+          current: Math.min(100, m.maxSingleCategoryUniqueCards),
+          target: 100,
+          unit: "張"
+        })
+      },
+      {
+        id: "title_shichibukai",
+        name: "七武海",
+        icon: "🏴‍☠️",
+        tier: "silver",
+        description: "收集到位於同一個城市但分類不同的七張卡片",
+        evaluate: (m) => ({
+          unlocked: m.maxCategoriesInSingleCity >= 7,
+          current: Math.min(7, m.maxCategoriesInSingleCity),
+          target: 7,
+          unit: "分類"
+        })
+      },
+      {
+        id: "title_seven_kings",
+        name: "七王者",
+        icon: "🌟",
+        tier: "legend",
+        description: "七個分類各自收集到一張（含）以上的 UR 卡片",
+        evaluate: (m) => ({
+          unlocked: m.categoriesWithUrCount >= 7,
+          current: Math.min(7, m.categoriesWithUrCount),
+          target: 7,
+          unit: "分類UR"
+        })
+      }
+    ];
+
+    // 獎勵系統設定陣列（日後要新增獎勵任務，只需在此陣列追加一筆物件即可）
+    const REWARDS_CONFIG = [
+      {
+        id: "reward_first_pull",
+        title: "啟程的旅人",
+        description: "完成初次抽卡",
+        coins: 100,
+        evaluate: (m) => ({
+          completed: m.totalPulls >= 1,
+          current: Math.min(1, m.totalPulls),
+          target: 1,
+          unit: "抽"
+        })
+      },
+      {
+        id: "reward_total_pulls_100",
+        title: "百抽試煉",
+        description: "收集到 100 張任意卡片（累計抽卡達 100 次）",
+        coins: 100,
+        evaluate: (m) => ({
+          completed: m.totalPulls >= 100,
+          current: Math.min(100, m.totalPulls),
+          target: 100,
+          unit: "抽"
+        })
+      },
+      {
+        id: "reward_unique_100",
+        title: "初窺島嶼全貌",
+        description: "收集到 100 張任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        coins: 100,
+        evaluate: (m) => ({
+          completed: m.uniqueCardCount >= 100,
+          current: Math.min(100, m.uniqueCardCount),
+          target: 100,
+          unit: "張"
+        })
+      },
+      {
+        id: "reward_unique_200",
+        title: "行腳收藏家",
+        description: "收集到 200 張任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        coins: 200,
+        evaluate: (m) => ({
+          completed: m.uniqueCardCount >= 200,
+          current: Math.min(200, m.uniqueCardCount),
+          target: 200,
+          unit: "張"
+        })
+      },
+      {
+        id: "reward_unique_300",
+        title: "地景博物誌",
+        description: "收集到 300 張任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        coins: 300,
+        evaluate: (m) => ({
+          completed: m.uniqueCardCount >= 300,
+          current: Math.min(300, m.uniqueCardCount),
+          target: 300,
+          unit: "張"
+        })
+      },
+      {
+        id: "reward_unique_500",
+        title: "半壁江山",
+        description: "收集到 500 張任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        coins: 500,
+        evaluate: (m) => ({
+          completed: m.uniqueCardCount >= 500,
+          current: Math.min(500, m.uniqueCardCount),
+          target: 500,
+          unit: "張"
+        })
+      },
+      {
+        id: "reward_unique_700",
+        title: "島嶼巡禮大師",
+        description: "收集到 700 張任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        coins: 700,
+        evaluate: (m) => ({
+          completed: m.uniqueCardCount >= 700,
+          current: Math.min(700, m.uniqueCardCount),
+          target: 700,
+          unit: "張"
+        })
+      },
+      {
+        id: "reward_unique_900",
+        title: "福爾摩沙大宗師",
+        description: "收集到 900 張任意不重複的卡片（N、R、SR、UR 卡視為不重複）",
+        coins: 1000,
+        evaluate: (m) => ({
+          completed: m.uniqueCardCount >= 900,
+          current: Math.min(900, m.uniqueCardCount),
+          target: 900,
+          unit: "張"
+        })
+      },
+      {
+        id: "reward_consecutive_100",
+        title: "百號連珠",
+        description: "收集到任意連續 100 個連號的卡片（例如收集齊 TW-001 到 TW-100 的 100 張卡片）",
+        coins: 500,
+        evaluate: (m) => ({
+          completed: m.maxConsecutiveRun >= 100,
+          current: Math.min(100, m.maxConsecutiveRun),
+          target: 100,
+          unit: "連號"
+        })
+      },
+      {
+        id: "reward_same_city_7_cats",
+        title: "同城七大奇景",
+        description: "收集到位於同一個城市但分類不同的七張卡片",
+        coins: 200,
+        evaluate: (m) => ({
+          completed: m.maxCategoriesInSingleCity >= 7,
+          current: Math.min(7, m.maxCategoriesInSingleCity),
+          target: 7,
+          unit: "分類"
+        })
+      },
+      {
+        id: "reward_same_cat_10_cities",
+        title: "跨縣市主題巡禮",
+        description: "收集到屬於同一個分類但所在城市不同的 10 張卡片",
+        coins: 200,
+        evaluate: (m) => ({
+          completed: m.maxCitiesInSingleCategory >= 10,
+          current: Math.min(10, m.maxCitiesInSingleCategory),
+          target: 10,
+          unit: "城市"
+        })
+      },
+      {
+        id: "reward_same_city_7_districts",
+        title: "在地巷弄通",
+        description: "收集到位於同一個城市但地區（行政區）不同的七張卡片",
+        coins: 200,
+        evaluate: (m) => ({
+          completed: m.maxDistrictsInSingleCity >= 7,
+          current: Math.min(7, m.maxDistrictsInSingleCity),
+          target: 7,
+          unit: "地區"
+        })
+      },
+      {
+        id: "reward_seven_ur_cats",
+        title: "七彩傳說共鳴",
+        description: "七個分類各自收集到一張（含）以上的 UR 卡片",
+        coins: 200,
+        evaluate: (m) => ({
+          completed: m.categoriesWithUrCount >= 7,
+          current: Math.min(7, m.categoriesWithUrCount),
+          target: 7,
+          unit: "分類UR"
+        })
+      },
+      {
+        id: "reward_full_4_rarities",
+        title: "四階完美典藏",
+        description: "收集到同一張卡片的 N、R、SR、UR 全部四個等級",
+        coins: 300,
+        evaluate: (m) => ({
+          completed: m.maxRaritiesOnSingleSpot >= 4,
+          current: Math.min(4, m.maxRaritiesOnSingleSpot),
+          target: 4,
+          unit: "階"
+        })
+      }
+    ];
+
+    function syncCollectorProgress(notifyNewTitles = false) {
+      const metrics = buildCollectionMetrics();
+      const newlyUnlockedTitles = [];
+      let stateChanged = false;
+
+      TITLES_CONFIG.forEach((t) => {
+        const res = t.evaluate(metrics);
+        if (res.unlocked && !player.unlockedTitles[t.id]) {
+          player.unlockedTitles[t.id] = {
+            unlockedAt: new Date().toISOString()
+          };
+          newlyUnlockedTitles.push(t);
+          stateChanged = true;
+          if (!player.equippedTitleId) {
+            player.equippedTitleId = t.id;
+          }
+        }
+      });
+
+      if (stateChanged) {
+        savePlayerState(player);
+      }
+
+      if (notifyNewTitles && newlyUnlockedTitles.length > 0) {
+        const names = newlyUnlockedTitles.map((t) => `【${t.icon} ${t.name}】`).join("、");
+        showBanner({
+          type: "daily",
+          title: "解鎖全新收藏家稱號！",
+          text: `恭喜獲得稱號 ${names}，已自動展示於首頁獎牌列！`
+        });
+      }
+
+      let claimableRewardsCount = 0;
+      REWARDS_CONFIG.forEach((r) => {
+        const res = r.evaluate(metrics);
+        if (res.completed && !player.claimedRewards[r.id]) {
+          claimableRewardsCount += 1;
+        }
+      });
+
+      return { metrics, newlyUnlockedTitles, claimableRewardsCount };
+    }
+
+    window.switchCollectorSubTab = function(subName) {
+      collectorSubTab = subName;
+      const btnTitles = document.getElementById("btnSubTabTitles");
+      const btnRewards = document.getElementById("btnSubTabRewards");
+      const paneTitles = document.getElementById("collectorSubTitles");
+      const paneRewards = document.getElementById("collectorSubRewards");
+
+      if (subName === "titles") {
+        btnTitles.className = "px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#1e6f5c] text-white shadow-xs";
+        btnRewards.className = "px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5";
+        paneTitles.classList.remove("hidden");
+        paneRewards.classList.add("hidden");
+      } else {
+        btnRewards.className = "px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#1e6f5c] text-white shadow-xs inline-flex items-center gap-1.5";
+        btnTitles.className = "px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300";
+        paneRewards.classList.remove("hidden");
+        paneTitles.classList.add("hidden");
+      }
+      renderCollector();
+    };
+
+    window.equipCollectorTitle = function(titleId) {
+      if (!player.unlockedTitles[titleId]) return;
+      player.equippedTitleId = titleId;
+      savePlayerState(player);
+      renderAll();
+    };
+
+    window.claimCollectorReward = function(rewardId) {
+      if (player.claimedRewards[rewardId]) return;
+      const rewardItem = REWARDS_CONFIG.find((r) => r.id === rewardId);
+      if (!rewardItem) return;
+
+      const metrics = buildCollectionMetrics();
+      const status = rewardItem.evaluate(metrics);
+      if (!status.completed) return;
+
+      player.claimedRewards[rewardId] = {
+        claimedAt: new Date().toISOString(),
+        coins: rewardItem.coins
+      };
+      player.coins += rewardItem.coins;
+      savePlayerState(player);
+
+      showBanner({
+        type: "daily",
+        title: `領取獎勵成功！+${rewardItem.coins} 金幣`,
+        text: `已完成成就「${rewardItem.title}」（${rewardItem.description}），金幣已入帳！`
+      });
+
+      renderAll();
+    };
+
+    window.claimAllAvailableRewards = function() {
+      const metrics = buildCollectionMetrics();
+      let totalCoins = 0;
+      let count = 0;
+
+      REWARDS_CONFIG.forEach((r) => {
+        if (!player.claimedRewards[r.id] && r.evaluate(metrics).completed) {
+          player.claimedRewards[r.id] = {
+            claimedAt: new Date().toISOString(),
+            coins: r.coins
+          };
+          player.coins += r.coins;
+          totalCoins += r.coins;
+          count += 1;
+        }
+      });
+
+      if (count > 0) {
+        savePlayerState(player);
+        showBanner({
+          type: "daily",
+          title: `一鍵領取 ${count} 項成就獎勵！`,
+          text: `共獲得 +${totalCoins} 金幣，快去抽卡台繼續收集吧！`
+        });
+        renderAll();
+      }
+    };
+
+    function renderHomeTitleShowcase() {
+      const unlockedList = TITLES_CONFIG.filter((t) => Boolean(player.unlockedTitles[t.id]));
+      const totalTitles = TITLES_CONFIG.length;
+      const countBadgeHtml = `<span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">共${unlockedList.length}/${totalTitles}枚</span>`;
+
+      const equippedWrap = document.getElementById("hudEquippedTitleWrap");
+      const equippedText = document.getElementById("hudEquippedTitleText");
+      if (equippedWrap && equippedText) {
+        if (unlockedList.length === 0) {
+          equippedText.textContent = `尚無稱號（共0/${totalTitles}枚）`;
+        } else {
+          equippedText.textContent = `已獲稱號 共${unlockedList.length}/${totalTitles}枚`;
+        }
+        equippedWrap.classList.remove("hidden");
+        equippedWrap.classList.add("flex");
+      }
+
+      const listEl = document.getElementById("homeTitleMedalsList");
+      if (!listEl) return;
+
+      if (unlockedList.length === 0) {
+        listEl.innerHTML = `${countBadgeHtml}<span class="text-stone-400">尚未解鎖稱號，前往「收藏家」查看達成條件</span>`;
+        return;
+      }
+
+      const medalsHtml = unlockedList.map((t) => {
+        return `
+          <span
+            title="${escapeAttr(t.name)}：${escapeAttr(t.description)}"
+            class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100 border-amber-300 text-amber-950 shadow-2xs"
+          >
+            <span>${t.icon}</span>
+            <span>${escapeHtml(t.name)}</span>
+          </span>
+        `;
+      }).join("");
+
+      listEl.innerHTML = `${countBadgeHtml}${medalsHtml}`;
+    }
+
+    function renderCollector() {
+      const { metrics, claimableRewardsCount } = syncCollectorProgress(false);
+
+      const unlockedTitlesCount = TITLES_CONFIG.filter((t) => Boolean(player.unlockedTitles[t.id])).length;
+      const claimedRewardsCount = REWARDS_CONFIG.filter((r) => Boolean(player.claimedRewards[r.id])).length;
+
+      const titleStatEl = document.getElementById("collectorTitleStat");
+      const rewardStatEl = document.getElementById("collectorRewardStat");
+      if (titleStatEl) titleStatEl.textContent = `${unlockedTitlesCount} / ${TITLES_CONFIG.length}`;
+      if (rewardStatEl) rewardStatEl.textContent = `${claimedRewardsCount} / ${REWARDS_CONFIG.length}`;
+
+      const subBadge = document.getElementById("subTabRewardBadge");
+      if (subBadge) {
+        if (claimableRewardsCount > 0) {
+          subBadge.textContent = String(claimableRewardsCount);
+          subBadge.classList.remove("hidden");
+        } else {
+          subBadge.classList.add("hidden");
+        }
+      }
+
+      // Render Title Medal Wall
+      const equippedTitle = TITLES_CONFIG.find((t) => t.id === player.equippedTitleId && player.unlockedTitles[t.id]);
+      const statusTextEl = document.getElementById("equippedTitleStatusText");
+      if (statusTextEl) {
+        statusTextEl.textContent = `目前首頁完整展示全部已獲稱號（共${unlockedTitlesCount}/${TITLES_CONFIG.length}枚）`;
+      }
+
+      const medalGrid = document.getElementById("titlesMedalGrid");
+      if (medalGrid) {
+        medalGrid.innerHTML = TITLES_CONFIG.map((t) => {
+          const evalRes = t.evaluate(metrics);
+          const isUnlocked = Boolean(player.unlockedTitles[t.id]) || evalRes.unlocked;
+          const isEquipped = equippedTitle && equippedTitle.id === t.id;
+          const pct = Math.min(100, Math.round((evalRes.current / Math.max(1, evalRes.target)) * 100));
+          const unlockedDateStr = player.unlockedTitles[t.id]?.unlockedAt
+            ? new Date(player.unlockedTitles[t.id].unlockedAt).toLocaleDateString("zh-TW")
+            : "";
+
+          return `
+            <div class="rounded-2xl p-4 border transition flex flex-col justify-between gap-3 ${
+              isUnlocked
+                ? "bg-gradient-to-br from-amber-50/90 via-[#fffdf9] to-emerald-50/50 border-amber-300 shadow-xs"
+                : "bg-stone-50/80 border-stone-200/90 opacity-85"
+            }">
+              <div class="flex items-start gap-3">
+                <div class="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center text-2xl border shadow-xs ${
+                  isUnlocked
+                    ? "bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 border-amber-500 text-stone-950"
+                    : "bg-stone-200/80 border-stone-300 text-stone-400 grayscale"
+                }">
+                  ${t.icon}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <h4 class="font-serif-tc font-black text-base ${isUnlocked ? "text-stone-900" : "text-stone-600"}">
+                      ${escapeHtml(t.name)}
+                    </h4>
+                    ${
+                      isUnlocked
+                        ? `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">已獲得</span>`
+                        : `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 text-stone-600">未解鎖</span>`
+                    }
+                  </div>
+                  <p class="text-xs text-stone-600 mt-1 leading-relaxed">
+                    ${escapeHtml(t.description)}
+                  </p>
+                </div>
+              </div>
+
+              <div class="space-y-1.5 pt-1 border-t border-stone-200/60">
+                <div class="flex items-center justify-between text-[11px] text-stone-500 tabular-nums">
+                  <span>達成進度</span>
+                  <span class="font-bold ${isUnlocked ? "text-emerald-700" : "text-stone-700"}">
+                    ${evalRes.current} / ${evalRes.target} ${escapeHtml(evalRes.unit)}（${pct}%）
+                  </span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-stone-200 overflow-hidden">
+                  <div
+                    class="h-full rounded-full transition-all duration-300 ${isUnlocked ? "bg-emerald-600" : "bg-amber-500"}"
+                    style="width: ${pct}%"
+                  ></div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1.5">
+                  <span class="text-[10px] text-stone-400">
+                    ${isUnlocked && unlockedDateStr ? `獲得於 ${unlockedDateStr}` : "達成後自動亮起獎牌"}
+                  </span>
+                  ${
+                    isUnlocked
+                      ? isEquipped
+                        ? `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-stone-950">★ 首頁佩戴中</span>`
+                        : `<button type="button" onclick="equipCollectorTitle('${escapeAttr(t.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-stone-800 hover:bg-stone-700 text-amber-200 transition cursor-pointer">設為首頁佩戴</button>`
+                      : `<span class="text-[11px] text-stone-400">尚未達成</span>`
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Render Reward Task List (Claimable first, then in-progress, then claimed)
+      const btnClaimAll = document.getElementById("btnClaimAllRewards");
+      if (btnClaimAll) {
+        if (claimableRewardsCount > 0) {
+          btnClaimAll.classList.remove("hidden");
+          btnClaimAll.textContent = `一鍵領取全部可領獎勵（${claimableRewardsCount} 項）`;
+        } else {
+          btnClaimAll.classList.add("hidden");
+        }
+      }
+
+      const rewardsListEl = document.getElementById("rewardsTaskList");
+      if (rewardsListEl) {
+        const decorated = REWARDS_CONFIG.map((r, idx) => {
+          const evalRes = r.evaluate(metrics);
+          const isClaimed = Boolean(player.claimedRewards[r.id]);
+          const isClaimable = evalRes.completed && !isClaimed;
+          const sortOrder = isClaimable ? 0 : (!isClaimed ? 1 : 2);
+          return { r, idx, evalRes, isClaimed, isClaimable, sortOrder };
+        }).sort((a, b) => a.sortOrder - b.sortOrder || a.idx - b.idx);
+
+        rewardsListEl.innerHTML = decorated.map(({ r, evalRes, isClaimed, isClaimable }) => {
+          const pct = Math.min(100, Math.round((evalRes.current / Math.max(1, evalRes.target)) * 100));
+          return `
+            <div class="rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
+              isClaimable
+                ? "bg-amber-50/90 border-amber-400 shadow-xs"
+                : isClaimed
+                  ? "bg-stone-50/70 border-stone-200/70 opacity-70"
+                  : "bg-[#fffdf9] border-stone-200"
+            }">
+              <div class="space-y-1.5 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">
+                    +${r.coins} 金幣
+                  </span>
+                  <h4 class="font-serif-tc font-bold text-sm sm:text-base text-stone-900">${escapeHtml(r.title)}</h4>
+                  ${isClaimable ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">可領取</span>` : ""}
+                </div>
+                <p class="text-xs text-stone-600">${escapeHtml(r.description)}</p>
+                <div class="flex items-center gap-3 max-w-md pt-0.5">
+                  <div class="flex-1 h-2 rounded-full bg-stone-200 overflow-hidden">
+                    <div class="h-full rounded-full ${isClaimed || isClaimable ? "bg-emerald-600" : "bg-amber-500"}" style="width: ${pct}%"></div>
+                  </div>
+                  <span class="text-[11px] font-bold text-stone-600 tabular-nums shrink-0">
+                    ${evalRes.current} / ${evalRes.target} ${escapeHtml(evalRes.unit)}
+                  </span>
+                </div>
+              </div>
+
+              <div class="shrink-0 flex items-center justify-end">
+                ${
+                  isClaimed
+                    ? `<span class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-200 text-stone-500 select-none">已領取 ✓</span>`
+                    : isClaimable
+                      ? `<button type="button" onclick="claimCollectorReward('${escapeAttr(r.id)}')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:brightness-105 text-stone-950 shadow-sm active:scale-[0.98] transition cursor-pointer">領取 +${r.coins} 金幣</button>`
+                      : `<span class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-400 border border-stone-200 select-none">未達成</span>`
+                }
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
     function performGachaPull(count) {
       const cost = count * 10;
       if (player.coins < cost) {
@@ -1539,9 +2440,15 @@
       }
 
       savePlayerState(player);
+      syncCollectorProgress(true);
       initLibraryFilters();
       renderPullResults(results, { count, cost, newCount, dismantledCount, refundedThisPull });
       renderAll();
+
+      const resultsSection = document.getElementById("pullResultsSection");
+      if (resultsSection) {
+        resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     function renderPullResults(results, summary) {
@@ -2122,9 +3029,23 @@
     }
 
     function renderAll() {
+      const { claimableRewardsCount } = syncCollectorProgress(false);
       renderHudAndStats();
+      renderHomeTitleShowcase();
+
+      const tabBadge = document.getElementById("tabCollectorBadge");
+      if (tabBadge) {
+        if (claimableRewardsCount > 0) {
+          tabBadge.textContent = String(claimableRewardsCount);
+          tabBadge.classList.remove("hidden");
+        } else {
+          tabBadge.classList.add("hidden");
+        }
+      }
+
       if (activeTab === "album") renderAlbum();
       if (activeTab === "library") renderLibrary();
+      if (activeTab === "collector") renderCollector();
     }
 
     function showBanner({ type, title, text }) {
@@ -2179,7 +3100,7 @@
 
     document.addEventListener("DOMContentLoaded", async () => {
       initLibraryFilters();
-      renderHudAndStats();
+      renderAll();
 
       if (loginBannerMessage) {
         showBanner(loginBannerMessage);
