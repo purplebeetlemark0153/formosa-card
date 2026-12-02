@@ -1297,7 +1297,7 @@
       CARDS: "tw_gacha_custom_cards_v1"
     };
 
-    const CARDS_JSON_URL = "./taiwan-cards.json";
+    const CARDS_JSON_URL = "https://raw.githubusercontent.com/purplebeetlemark0153/formosa-card/main/taiwan-cards.json";
 
     const INITIAL_SPOTS = [
       { id: "TW-001", name: "國立故宮博物院", category: "博物展館", coordinates: { lat: 25.1023, lng: 121.5485 }, city: "臺北市", district: "士林區", power: 940, image: "", description: "典藏中華歷代文物瑰寶的國際級博物館，依山傍水而建。" },
@@ -1466,6 +1466,17 @@
       } catch (err) {
         console.error("儲存景點資料失敗：", err);
       }
+    }
+
+    function applyImportedSpots(nextSpots, banner = null) {
+      if (!Array.isArray(nextSpots) || nextSpots.length === 0) return;
+
+      spots = nextSpots.map((item, idx) => normalizeSpot(item, idx));
+      saveSpotsDataset(spots);
+      initLibraryFilters();
+      renderAll();
+
+      if (banner) showBanner(banner);
     }
 
     let spots = loadSpotsDataset();
@@ -6307,6 +6318,13 @@
                 text: `成功從 taiwan-cards.json 載入 ${externalResult.spots.length} 筆臺灣景點資料。`
               }
         );
+      } else {
+        console.error("外部景點 JSON 載入失敗：", externalResult.reason);
+        showBanner({
+          type: "warn",
+          title: "景點資料載入失敗",
+          text: `無法載入 taiwan-cards.json：${externalResult.reason || "未知錯誤"}。目前暫時使用內建資料。`
+        });
       }
     }
 
