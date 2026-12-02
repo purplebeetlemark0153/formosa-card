@@ -1177,18 +1177,66 @@
 
     <!-- ==================== TAB 6: TRAVELER (旅行者) ==================== -->
     <section id="tab-traveler" class="hidden space-y-5">
-      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-6 sm:p-10 shadow-sm text-center space-y-3">
-        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900">
-          島嶼探索誌・規劃預留區
-        </span>
-        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
-          旅行者（經緯度路線・推理小遊戲）
-        </h2>
-        <p class="text-xs sm:text-sm text-stone-500 max-w-lg mx-auto leading-relaxed">
-          此區域已預留為「旅行者」玩法舞台，未來將放置結合卡片經緯度座標的旅遊路線與推理探索小遊戲。
-        </p>
-        <div id="travelerStage" class="pt-4"></div>
+      <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-7 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900 mb-1">
+              島嶼探索誌・四大地理玩法
+            </span>
+            <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-stone-900">
+              旅行者（南北縱貫・島嶼巡禮・旅程規劃・推理旅行）
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+              結合臺灣行政區、真實經緯度座標距離與地景特色，展開四種不同風格的島嶼探索挑戰！
+            </p>
+          </div>
+
+          <div id="travelerStatusPills" class="flex flex-wrap items-center gap-2 text-xs"></div>
+        </div>
+
+        <!-- 4 Sub-game Mode Switcher -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#efe9dc]">
+          <button
+            id="btnTravelerModeNorthSouth"
+            type="button"
+            onclick="switchTravelerSubGame('northSouth')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#1e6f5c] text-white shadow-xs inline-flex items-center gap-1.5"
+          >
+            <span>🚄 1. 南北縱貫</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-amber-300 text-stone-950">7關+170幣</span>
+          </button>
+          <button
+            id="btnTravelerModeIslandTour"
+            type="button"
+            onclick="switchTravelerSubGame('islandTour')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5"
+          >
+            <span>🧭 2. 島嶼巡禮</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-emerald-600 text-white">每步+100幣</span>
+          </button>
+          <button
+            id="btnTravelerModeRoutePlan"
+            type="button"
+            onclick="switchTravelerSubGame('routePlan')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5"
+          >
+            <span>🗺️ 3. 旅程規劃</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-amber-300 text-stone-950">+50幣</span>
+          </button>
+          <button
+            id="btnTravelerModeMystery"
+            type="button"
+            onclick="switchTravelerSubGame('mystery')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5"
+          >
+            <span>🔍 4. 推理旅行</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-violet-600 text-white">贈UR卡</span>
+          </button>
+        </div>
       </div>
+
+      <!-- Traveler Stage Container -->
+      <div id="travelerStage"></div>
     </section>
   </main>
 
@@ -1311,7 +1359,14 @@
         arenaDailyDuelWinDate: null,
         arenaDailyRestrictedWinDate: null,
         yushanClaimedMilestones: {},
-        yushanBestHeight: 0
+        yushanBestHeight: 0,
+        travelerNorthSouthRewardDate: null,
+        travelerNorthSouthClearedSteps: 0,
+        travelerNorthSouthFullClearBonusClaimed: false,
+        travelerIslandTourBestSteps: 0,
+        travelerIslandTourRewardedSteps: 0,
+        travelerRoutePlanWinDate: null,
+        travelerMysteryWinDate: null
       };
     }
 
@@ -3064,7 +3119,7 @@
 
     /* ================= 對戰室系統：1.單挑之旅 / 2.限制單挑 / 3.玉山征服戰 ================= */
     const YUSHAN_MAX_HEIGHT = 3952; // 玉山主峰海拔 3,952 公尺
-   const YUSHAN_IMAGE_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Yushan%20Main%20Peak%20at%20nine%20o%27clock%20in%20the%20morning.jpg?width=640";
+    const YUSHAN_IMAGE_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Yushan%20Main%20Peak%20at%20nine%20o%27clock%20in%20the%20morning.jpg?width=640";
     const YUSHAN_MILESTONES = [
       { id: "yushan_1000", height: 1000, label: "1,000 公尺（前山林道）", coins: 1000 },
       { id: "yushan_2000", height: 2000, label: "2,000 公尺（雲霧鐵杉林）", coins: 2000 },
@@ -4303,11 +4358,1431 @@
       `;
     }
 
+
+    /* ================= 旅行者系統：1.南北縱貫 / 2.島嶼巡禮 / 3.旅程規劃 / 4.推理旅行 ================= */
+    let activeTravelerSubGame = "northSouth"; // "northSouth" | "islandTour" | "routePlan" | "mystery"
+
+    const NORTH_SOUTH_CITIES = [
+      { label: "臺北市", aliases: ["臺北市", "台北市"] },
+      { label: "新北市", aliases: ["新北市", "臺北縣", "台北縣"] },
+      { label: "桃園市", aliases: ["桃園市", "桃園縣"] },
+      { label: "臺中市", aliases: ["臺中市", "台中市"] },
+      { label: "台南市", aliases: ["臺南市", "台南市"] },
+      { label: "高雄市", aliases: ["高雄市"] },
+      { label: "屏東縣", aliases: ["屏東縣"] }
+    ];
+
+    const COMPASS_DIRECTIONS = [
+      { key: "N",  label: "北方",   centerDeg: 0 },
+      { key: "NE", label: "東北方", centerDeg: 45 },
+      { key: "E",  label: "東方",   centerDeg: 90 },
+      { key: "SE", label: "東南方", centerDeg: 135 },
+      { key: "S",  label: "南方",   centerDeg: 180 },
+      { key: "SW", label: "西南方", centerDeg: 225 },
+      { key: "W",  label: "西方",   centerDeg: 270 },
+      { key: "NW", label: "西北方", centerDeg: 315 }
+    ];
+
+    const travelerState = {
+      northSouth: {
+        dateStr: null,
+        slots: [], // [{ cityLabel, aliases, district, category }]
+        placedKeys: [null, null, null, null, null, null, null],
+        selectedSlotIdx: 0
+      },
+      islandTour: {
+        dateStr: null,
+        startSpot: null,
+        currentSpot: null,
+        chainEntries: [], // [{ spot, rarity, key, distanceKm, bearingDeg, conditionText }]
+        currentReq: null, // { dirKey, dirLabel, centerDeg, comparator: 'lte'|'gte', distanceKm, text }
+        lastStatusMessage: null
+      },
+      routePlan: {
+        dateStr: null,
+        req1: null,
+        req2: null,
+        req3: null, // { type: 'shortest' | 'longest', label }
+        selectedKeys: [],
+        lastResult: null
+      },
+      mystery: {
+        answerSpot: null,
+        candidateSpots: [],
+        clues: [],
+        revealedCount: 1,
+        guessedSpotId: null,
+        result: null
+      }
+    };
+
+    function createSeededRng(seedStr) {
+      let h = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function() {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // 計算兩點經緯度距離（公里，Haversine 公式）
+    function calcGeoDistanceKm(coordA, coordB) {
+      const lat1 = Number(coordA?.lat) || 0;
+      const lng1 = Number(coordA?.lng) || 0;
+      const lat2 = Number(coordB?.lat) || 0;
+      const lng2 = Number(coordB?.lng) || 0;
+      const R = 6371;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // 計算從 A 到 B 的方位角（0°=正北, 90°=正東, 180°=正南, 270°=正西）
+    function calcGeoBearingDeg(coordA, coordB) {
+      const lat1 = ((Number(coordA?.lat) || 0) * Math.PI) / 180;
+      const lng1 = ((Number(coordA?.lng) || 0) * Math.PI) / 180;
+      const lat2 = ((Number(coordB?.lat) || 0) * Math.PI) / 180;
+      const lng2 = ((Number(coordB?.lng) || 0) * Math.PI) / 180;
+      const dLng = lng2 - lng1;
+      const y = Math.sin(dLng) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+      const deg = (Math.atan2(y, x) * 180) / Math.PI;
+      return (deg + 360) % 360;
+    }
+
+    function angularDiffDeg(a, b) {
+      const diff = Math.abs(a - b) % 360;
+      return diff > 180 ? 360 - diff : diff;
+    }
+
+    // 方位容許範圍：±55°（例如「東方 90°」可接受 35°~145°，即涵蓋正東、東北與東南方向）
+    function isBearingInSector(bearingDeg, targetCenterDeg) {
+      return angularDiffDeg(bearingDeg, targetCenterDeg) <= 55;
+    }
+
+    function spotMatchesCityAliases(spotCity, aliases) {
+      const norm = String(spotCity || "").trim();
+      const normTai = norm.replace(/台/g, "臺");
+      return aliases.some((alias) => {
+        const a = String(alias || "").trim();
+        return a === norm || a.replace(/台/g, "臺") === normTai;
+      });
+    }
+
+    window.switchTravelerSubGame = function(mode) {
+      activeTravelerSubGame = mode;
+      renderTraveler();
+    };
+
+    /* ---------------- 1. 南北縱貫 ---------------- */
+    function ensureNorthSouthDailySetup() {
+      const today = getTodayDateString();
+      if (travelerState.northSouth.dateStr === today && travelerState.northSouth.slots.length === 7) {
+        return travelerState.northSouth.slots;
+      }
+
+      const rng = createSeededRng(`northSouth::${today}::${spots.length}`);
+      const slots = NORTH_SOUTH_CITIES.map((cityObj) => {
+        // 僅從「總卡池中確實有出現的該城市卡片」抽取合法的「行政區 + 分類」組合
+        const citySpots = spots.filter(
+          (s) => spotMatchesCityAliases(s.city, cityObj.aliases) && s.district && CATEGORIES.includes(s.category)
+        );
+
+        if (citySpots.length > 0) {
+          const picked = citySpots[Math.floor(rng() * citySpots.length)];
+          return {
+            cityLabel: cityObj.label,
+            aliases: cityObj.aliases,
+            district: picked.district,
+            category: picked.category
+          };
+        }
+
+        // 若目前卡池無該城市行政區資料，退而求其次取該城市任一張卡
+        const fallbackSpots = spots.filter((s) => spotMatchesCityAliases(s.city, cityObj.aliases));
+        if (fallbackSpots.length > 0) {
+          const picked = fallbackSpots[Math.floor(rng() * fallbackSpots.length)];
+          return {
+            cityLabel: cityObj.label,
+            aliases: cityObj.aliases,
+            district: picked.district || "",
+            category: picked.category
+          };
+        }
+
+        return {
+          cityLabel: cityObj.label,
+          aliases: cityObj.aliases,
+          district: "全區",
+          category: CATEGORIES[Math.floor(rng() * CATEGORIES.length)]
+        };
+      });
+
+      travelerState.northSouth.dateStr = today;
+      travelerState.northSouth.slots = slots;
+      travelerState.northSouth.placedKeys = [null, null, null, null, null, null, null];
+      travelerState.northSouth.selectedSlotIdx = 0;
+      return slots;
+    }
+
+    function getNorthSouthActiveStepIdx() {
+      const placed = travelerState.northSouth.placedKeys;
+      for (let i = 0; i < 7; i++) {
+        if (!placed[i]) return i;
+      }
+      return 7; // 全部 7 關皆已通過
+    }
+
+    window.placeNorthSouthCard = function(cardKey) {
+      const slots = ensureNorthSouthDailySetup();
+      const activeIdx = getNorthSouthActiveStepIdx();
+      if (activeIdx >= 7) return;
+
+      const ownedEntries = getOwnedCardEntries();
+      const entry = ownedEntries.find((e) => e.key === cardKey);
+      if (!entry) return;
+
+      const req = slots[activeIdx];
+      const cityOk = spotMatchesCityAliases(entry.spot.city, req.aliases);
+      const distOk = !req.district || req.district === "全區" || entry.spot.district === req.district;
+      const catOk = entry.spot.category === req.category;
+
+      if (!cityOk || !distOk || !catOk) {
+        showBanner({
+          type: "warn",
+          title: `無法放入第 ${activeIdx + 1} 關（${req.cityLabel}）`,
+          text: `必須同時符合「${req.cityLabel} - ${req.district} - ${req.category}」才能過關！`
+        });
+        return;
+      }
+
+      travelerState.northSouth.placedKeys[activeIdx] = cardKey;
+      const clearedCount = activeIdx + 1;
+      const today = getTodayDateString();
+
+      // 每日獎勵追蹤（每過一關 +10 金幣，七關全過額外 +100 金幣，每日每階段限領一次）
+      if (player.travelerNorthSouthRewardDate !== today) {
+        player.travelerNorthSouthRewardDate = today;
+        player.travelerNorthSouthClearedSteps = 0;
+        player.travelerNorthSouthFullClearBonusClaimed = false;
+      }
+
+      let gainedCoins = 0;
+      if (clearedCount > (player.travelerNorthSouthClearedSteps || 0)) {
+        const newSteps = clearedCount - (player.travelerNorthSouthClearedSteps || 0);
+        player.travelerNorthSouthClearedSteps = clearedCount;
+        gainedCoins += newSteps * 10;
+      }
+
+      if (clearedCount === 7 && !player.travelerNorthSouthFullClearBonusClaimed) {
+        player.travelerNorthSouthFullClearBonusClaimed = true;
+        gainedCoins += 100;
+      }
+
+      if (gainedCoins > 0) {
+        player.coins += gainedCoins;
+        savePlayerState(player);
+        showBanner({
+          type: "daily",
+          title: clearedCount === 7 ? `🎉 南北縱貫七關全制霸！+${gainedCoins} 金幣` : `🚄 通過第 ${clearedCount} 關（${req.cityLabel}）！+${gainedCoins} 金幣`,
+          text: clearedCount === 7
+            ? "恭喜一路從臺北市貫通至屏東縣，獲得第 7 關獎勵與全通關 100 金幣大獎！"
+            : `已解鎖下一站「${slots[clearedCount].cityLabel}」，繼續前進吧！`
+        });
+      }
+
+      renderAll();
+    };
+
+    window.replayNorthSouthDailyRoute = function() {
+      ensureNorthSouthDailySetup();
+      // 保留今日固定路線（slots 不重新生成），僅清空已放置的卡片讓玩家重新遊玩同一條今日路線
+      travelerState.northSouth.placedKeys = [null, null, null, null, null, null, null];
+      renderTraveler();
+    };
+
+    /* ---------------- 2. 島嶼巡禮 ---------------- */
+    function generateIslandTourRequirement(fromSpot, stepIndex, rng) {
+      // 從總卡池其他卡片計算實際存在的方位與距離，確保題目合理且有解（不超過臺灣本島尺度）
+      const others = spots.filter((s) => s.id !== fromSpot.id);
+      const validOptions = [];
+
+      if (others.length > 0) {
+        COMPASS_DIRECTIONS.forEach((dir) => {
+          const matchingDists = others
+            .map((s) => ({
+              dist: calcGeoDistanceKm(fromSpot.coordinates, s.coordinates),
+              bearing: calcGeoBearingDeg(fromSpot.coordinates, s.coordinates)
+            }))
+            .filter((item) => isBearingInSector(item.bearing, dir.centerDeg))
+            .map((item) => item.dist)
+            .sort((a, b) => a - b);
+
+          if (matchingDists.length > 0) {
+            const minD = matchingDists[0];
+            const maxD = matchingDists[matchingDists.length - 1];
+
+            // 「X 公里以上」選項：門檻設在合理範圍內（約 5 ~ 250 公里之間，且必定小於該方向最遠景點）
+            if (maxD >= 8) {
+              const rawThreshold = Math.max(5, Math.min(240, Math.floor((minD + maxD * 0.55) / 5) * 5));
+              if (rawThreshold < maxD) {
+                validOptions.push({
+                  dirKey: dir.key,
+                  dirLabel: dir.label,
+                  centerDeg: dir.centerDeg,
+                  comparator: "gte",
+                  distanceKm: rawThreshold,
+                  text: `往${dir.label}距離 ${rawThreshold} 公里以上`
+                });
+              }
+            }
+
+            // 「X 公里以下」選項：門檻設在合理範圍內（約 15 ~ 300 公里之間，且必定大於該方向最近景點）
+            const upperThreshold = Math.max(15, Math.min(320, Math.ceil((minD * 1.35 + 15) / 5) * 5));
+            if (upperThreshold >= minD) {
+              validOptions.push({
+                dirKey: dir.key,
+                dirLabel: dir.label,
+                centerDeg: dir.centerDeg,
+                comparator: "lte",
+                distanceKm: upperThreshold,
+                text: `往${dir.label}距離 ${upperThreshold} 公里以下`
+              });
+            }
+          }
+        });
+      }
+
+      if (validOptions.length > 0) {
+        return validOptions[Math.floor(rng() * validOptions.length)];
+      }
+
+      // 保底合理條件
+      const dir = COMPASS_DIRECTIONS[Math.floor(rng() * COMPASS_DIRECTIONS.length)];
+      const dist = (Math.floor(rng() * 12) + 2) * 10; // 20 ~ 130 公里
+      return {
+        dirKey: dir.key,
+        dirLabel: dir.label,
+        centerDeg: dir.centerDeg,
+        comparator: "lte",
+        distanceKm: dist,
+        text: `往${dir.label}距離 ${dist} 公里以下`
+      };
+    }
+
+    function ensureIslandTourDailySetup(forceRestart = false) {
+      const today = getTodayDateString();
+      if (!spots.length) return;
+      if (
+        !forceRestart &&
+        travelerState.islandTour.dateStr === today &&
+        travelerState.islandTour.startSpot &&
+        travelerState.islandTour.currentSpot &&
+        travelerState.islandTour.currentReq
+      ) {
+        return;
+      }
+
+      const rng = createSeededRng(`islandTour::${today}::${spots.length}`);
+      const startSpot = spots[Math.floor(rng() * spots.length)];
+      const firstReq = generateIslandTourRequirement(startSpot, 0, rng);
+
+      travelerState.islandTour.dateStr = today;
+      travelerState.islandTour.startSpot = startSpot;
+      travelerState.islandTour.currentSpot = startSpot;
+      travelerState.islandTour.chainEntries = [];
+      travelerState.islandTour.currentReq = firstReq;
+      travelerState.islandTour.lastStatusMessage = null;
+    }
+
+    window.restartIslandTourRun = function() {
+      ensureIslandTourDailySetup(true);
+      renderTraveler();
+    };
+
+    window.playIslandTourCard = function(cardKey) {
+      ensureIslandTourDailySetup(false);
+      const state = travelerState.islandTour;
+      if (!state.currentSpot || !state.currentReq) return;
+
+      // 同一輪路線中不可重複打出完全同一張卡
+      if (state.chainEntries.some((c) => c.key === cardKey)) {
+        showBanner({
+          type: "warn",
+          title: "此卡片已在本輪路線中使用過",
+          text: "請選擇其他尚未出過的手牌繼續延伸巡禮路線！"
+        });
+        return;
+      }
+
+      const ownedEntries = getOwnedCardEntries();
+      const entry = ownedEntries.find((e) => e.key === cardKey);
+      if (!entry) return;
+
+      if (entry.spot.id === state.currentSpot.id) {
+        showBanner({
+          type: "warn",
+          title: "不能選擇與目前所在位置相同的景點",
+          text: "請選擇其他地點的卡片來移動！"
+        });
+        return;
+      }
+
+      const distKm = calcGeoDistanceKm(state.currentSpot.coordinates, entry.spot.coordinates);
+      const bearingDeg = calcGeoBearingDeg(state.currentSpot.coordinates, entry.spot.coordinates);
+      const dirOk = isBearingInSector(bearingDeg, state.currentReq.centerDeg);
+      const distOk = state.currentReq.comparator === "gte"
+        ? distKm >= state.currentReq.distanceKm
+        : distKm <= state.currentReq.distanceKm;
+
+      if (!dirOk || !distOk) {
+        const distRounded = distKm.toFixed(1);
+        const failReason = !dirOk && !distOk
+          ? `方位角度（${Math.round(bearingDeg)}°）與距離（${distRounded} km）皆不符合「${state.currentReq.text}」`
+          : !dirOk
+            ? `方位角度為 ${Math.round(bearingDeg)}°，不在「${state.currentReq.dirLabel}」範圍內（實際距離 ${distRounded} km）`
+            : `實際距離為 ${distRounded} km，不符合「${state.currentReq.text}」`;
+
+        state.lastStatusMessage = {
+          ok: false,
+          text: `❌ 【${entry.spot.name}】不符合條件：${failReason}。`
+        };
+        renderTraveler();
+        return;
+      }
+
+      // 合法連接！推進到新地點
+      const stepNum = state.chainEntries.length + 1;
+      state.chainEntries.push({
+        spot: entry.spot,
+        rarity: entry.rarity,
+        key: entry.key,
+        distanceKm: Number(distKm.toFixed(1)),
+        bearingDeg: Math.round(bearingDeg),
+        conditionText: state.currentReq.text
+      });
+      state.currentSpot = entry.spot;
+
+      // 產生下一道隨機方位與距離條件
+      const stepRng = createSeededRng(`islandTourStep::${getTodayDateString()}::${stepNum}::${entry.spot.id}`);
+      state.currentReq = generateIslandTourRequirement(entry.spot, stepNum, stepRng);
+
+      let rewardNote = "";
+      if (stepNum > (player.travelerIslandTourBestSteps || 0)) {
+        player.travelerIslandTourBestSteps = stepNum;
+      }
+      if (stepNum > (player.travelerIslandTourRewardedSteps || 0)) {
+        const newlyPassed = stepNum - (player.travelerIslandTourRewardedSteps || 0);
+        player.travelerIslandTourRewardedSteps = stepNum;
+        const coinsEarned = newlyPassed * 100;
+        player.coins += coinsEarned;
+        rewardNote = ` 🎉 刷新歷史最高連段紀錄，首次突破第 ${stepNum} 步獲得 +${coinsEarned} 金幣！`;
+        showBanner({
+          type: "daily",
+          title: `🧭 島嶼巡禮新紀錄：連續推進 ${stepNum} 步！`,
+          text: `首次突破歷史最高連段，獲得 +${coinsEarned} 金幣！`
+        });
+      }
+      savePlayerState(player);
+
+      state.lastStatusMessage = {
+        ok: true,
+        text: `✅ 第 ${stepNum} 步成功抵達【${entry.spot.name}】（距離 ${distKm.toFixed(1)} km，方位 ${Math.round(bearingDeg)}°）！${rewardNote}`
+      };
+
+      renderAll();
+    };
+
+    /* ---------------- 3. 旅程規劃 ---------------- */
+    function ensureRoutePlanDailySetup() {
+      const today = getTodayDateString();
+      if (
+        travelerState.routePlan.dateStr === today &&
+        travelerState.routePlan.req1 &&
+        travelerState.routePlan.req2 &&
+        travelerState.routePlan.req3
+      ) {
+        return travelerState.routePlan;
+      }
+
+      const rng = createSeededRng(`routePlan::${today}::${spots.length}`);
+      const validCities = Array.from(
+        new Set(spots.map((s) => s.city).filter((c) => c && c !== "未標示城市"))
+      ).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+
+      function pickReq(excludeKey = "") {
+        const makeCityReq = rng() < 0.5 && validCities.length > 0;
+        if (makeCityReq) {
+          const city = validCities[Math.floor(rng() * validCities.length)];
+          const key = `city:${city}`;
+          if (key !== excludeKey) {
+            return { key, type: "city", value: city, label: `出現「${city}」的卡片` };
+          }
+        }
+        const cat = CATEGORIES[Math.floor(rng() * CATEGORIES.length)];
+        const key = `cat:${cat}`;
+        if (key === excludeKey && validCities.length > 0) {
+          const city = validCities[0];
+          return { key: `city:${city}`, type: "city", value: city, label: `出現「${city}」的卡片` };
+        }
+        return { key, type: "category", value: cat, label: `出現「${cat}」分類的卡片` };
+      }
+
+      const req1 = pickReq("");
+      const req2 = pickReq(req1.key);
+      const isShortest = rng() < 0.5;
+      const req3 = isShortest
+        ? { type: "shortest", label: "起點到終點直線距離「越短越好」（目標 ≤ 100 公里，最緊湊路線）" }
+        : { type: "longest", label: "起點到終點直線距離「越長越好」（目標 ≥ 220 公里，跨島長征路線）" };
+
+      travelerState.routePlan.dateStr = today;
+      travelerState.routePlan.req1 = req1;
+      travelerState.routePlan.req2 = req2;
+      travelerState.routePlan.req3 = req3;
+      travelerState.routePlan.selectedKeys = [];
+      travelerState.routePlan.lastResult = null;
+      return travelerState.routePlan;
+    }
+
+    window.toggleRoutePlanCard = function(cardKey) {
+      ensureRoutePlanDailySetup();
+      const list = travelerState.routePlan.selectedKeys;
+      const idx = list.indexOf(cardKey);
+      if (idx !== -1) {
+        list.splice(idx, 1);
+      } else {
+        if (list.length >= 4) {
+          showBanner({
+            type: "warn",
+            title: "已選滿 4 張旅程卡片",
+            text: "請先取消其中一張卡片，再重新編排你的四站旅程！"
+          });
+          return;
+        }
+        list.push(cardKey);
+      }
+      travelerState.routePlan.lastResult = null;
+      renderTraveler();
+    };
+
+    window.clearRoutePlanSelection = function() {
+      travelerState.routePlan.selectedKeys = [];
+      travelerState.routePlan.lastResult = null;
+      renderTraveler();
+    };
+
+    window.evaluateRoutePlan = function() {
+      const plan = ensureRoutePlanDailySetup();
+      const ownedEntries = getOwnedCardEntries();
+      const chosen = plan.selectedKeys
+        .map((k) => ownedEntries.find((e) => e.key === k))
+        .filter(Boolean);
+
+      if (chosen.length !== 4) {
+        showBanner({
+          type: "warn",
+          title: "請選滿 4 張卡片組成旅程",
+          text: `目前僅選擇了 ${chosen.length} / 4 張卡片。`
+        });
+        return;
+      }
+
+      const checkSingleReq = (req) => {
+        if (req.type === "city") {
+          return chosen.some((e) => spotMatchesCityAliases(e.spot.city, [req.value]));
+        }
+        return chosen.some((e) => e.spot.category === req.value);
+      };
+
+      const pass1 = checkSingleReq(plan.req1);
+      const pass2 = checkSingleReq(plan.req2);
+
+      // 依序計算 4 站總里程與起點到終點直線距離
+      const leg1 = calcGeoDistanceKm(chosen[0].spot.coordinates, chosen[1].spot.coordinates);
+      const leg2 = calcGeoDistanceKm(chosen[1].spot.coordinates, chosen[2].spot.coordinates);
+      const leg3 = calcGeoDistanceKm(chosen[2].spot.coordinates, chosen[3].spot.coordinates);
+      const totalRouteKm = leg1 + leg2 + leg3;
+      const directSpanKm = calcGeoDistanceKm(chosen[0].spot.coordinates, chosen[3].spot.coordinates);
+
+      const pass3 = plan.req3.type === "shortest"
+        ? directSpanKm <= 100 && totalRouteKm <= 160
+        : directSpanKm >= 220;
+
+      const allPassed = pass1 && pass2 && pass3;
+      const today = getTodayDateString();
+      let coinEarned = 0;
+
+      if (allPassed && player.travelerRoutePlanWinDate !== today) {
+        player.travelerRoutePlanWinDate = today;
+        player.coins += 50;
+        coinEarned = 50;
+        savePlayerState(player);
+        showBanner({
+          type: "daily",
+          title: "🗺️ 旅程規劃完美達成！+50 金幣",
+          text: "三項條件全數通過，獲得今日首勝獎勵 +50 金幣！"
+        });
+      }
+
+      plan.lastResult = {
+        chosen,
+        pass1,
+        pass2,
+        pass3,
+        allPassed,
+        leg1: Number(leg1.toFixed(1)),
+        leg2: Number(leg2.toFixed(1)),
+        leg3: Number(leg3.toFixed(1)),
+        totalRouteKm: Number(totalRouteKm.toFixed(1)),
+        directSpanKm: Number(directSpanKm.toFixed(1)),
+        coinEarned,
+        alreadyClaimedToday: allPassed && coinEarned === 0
+      };
+
+      renderAll();
+    };
+
+    /* ---------------- 4. 推理旅行 ---------------- */
+    function startNewMysteryRound() {
+      if (!spots.length) return;
+      const answerSpot = spots[Math.floor(Math.random() * spots.length)];
+
+      // 依座標估算地理區域與特性，產生 5 道漸進式線索（不直接給景點名稱與編號）
+      const lat = Number(answerSpot.coordinates?.lat) || 23.7;
+      const lng = Number(answerSpot.coordinates?.lng) || 121.0;
+
+      let regionHint = "臺灣中部地區";
+      if (lat >= 24.75) regionHint = "臺灣北部地區（北緯 24.75° 以北）";
+      else if (lat <= 23.25) regionHint = "臺灣南部地區（北緯 23.25° 以南）";
+      else if (lng >= 121.25) regionHint = "臺灣東部地區（東經 121.25° 以東）";
+
+      const isEastern = lng >= 121.25;
+      const coastalOrMountain = isEastern
+        ? "位於中央山脈以東、面向太平洋的東岸生活圈"
+        : "位於中央山脈以西的西部廊帶或山麓地帶";
+
+      // 遮罩描述中若出現景點原名則替換為「該景點」
+      let sanitizedDesc = String(answerSpot.description || "臺灣著名特色地景。").trim();
+      if (answerSpot.name && sanitizedDesc.includes(answerSpot.name)) {
+        sanitizedDesc = sanitizedDesc.split(answerSpot.name).join("「此秘境」");
+      }
+
+      const clues = [
+        `線索 ①【地理位置與分類】：這處地點位於「${regionHint}」，屬於七大分類中的【${answerSpot.category}】（${coastalOrMountain}）。`,
+        `線索 ②【行政區線索】：它座落於「${answerSpot.city}」的「${answerSpot.district || "市區"}」一帶。`,
+        `線索 ③【精確經緯度與戰力】：GPS 座標約在北緯 ${lat.toFixed(2)}°、東經 ${lng.toFixed(2)}°，卡片基礎戰力為 ${answerSpot.power}。`,
+        `線索 ④【名牌字數與筆劃暗示】：這處景點的全名共有「${Array.from(answerSpot.name).length} 個中文字」，首字為「${Array.from(answerSpot.name)[0]}」。`,
+        `線索 ⑤【旅記最終紀實】：${sanitizedDesc}`
+      ];
+
+      // 建立 8 個候選選項（含正確答案 + 7 個干擾選項，優先挑選同分類或同城市增加推理樂趣）
+      const sameCatOrCity = spots.filter(
+        (s) => s.id !== answerSpot.id && (s.category === answerSpot.category || s.city === answerSpot.city)
+      );
+      const otherPool = spots.filter((s) => s.id !== answerSpot.id);
+
+      const distractors = [];
+      const usedIds = new Set([answerSpot.id]);
+
+      const shuffleArr = (arr) => {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+
+      for (const s of shuffleArr(sameCatOrCity)) {
+        if (distractors.length >= 4) break;
+        if (!usedIds.has(s.id)) {
+          usedIds.add(s.id);
+          distractors.push(s);
+        }
+      }
+      for (const s of shuffleArr(otherPool)) {
+        if (distractors.length >= 7) break;
+        if (!usedIds.has(s.id)) {
+          usedIds.add(s.id);
+          distractors.push(s);
+        }
+      }
+
+      const candidates = shuffleArr([answerSpot, ...distractors]);
+
+      travelerState.mystery.answerSpot = answerSpot;
+      travelerState.mystery.candidateSpots = candidates;
+      travelerState.mystery.clues = clues;
+      travelerState.mystery.revealedCount = 1;
+      travelerState.mystery.guessedSpotId = null;
+      travelerState.mystery.result = null;
+    }
+
+    function ensureMysteryReady() {
+      if (!travelerState.mystery.answerSpot || travelerState.mystery.candidateSpots.length === 0) {
+        startNewMysteryRound();
+      }
+    }
+
+    window.revealNextMysteryClue = function() {
+      ensureMysteryReady();
+      if (travelerState.mystery.result) return;
+      if (travelerState.mystery.revealedCount < 5) {
+        travelerState.mystery.revealedCount += 1;
+        renderTraveler();
+      }
+    };
+
+    window.restartMysteryRound = function() {
+      startNewMysteryRound();
+      renderTraveler();
+    };
+
+    window.submitMysteryGuess = function(spotId) {
+      ensureMysteryReady();
+      const m = travelerState.mystery;
+      if (m.result) return; // 每題只有一次猜測機會
+
+      m.guessedSpotId = spotId;
+      const isCorrect = spotId === m.answerSpot.id;
+      const today = getTodayDateString();
+      let rewardType = "none"; // "ur_card" | "coins_20" | "already_claimed" | "none"
+
+      if (isCorrect) {
+        if (player.travelerMysteryWinDate !== today) {
+          player.travelerMysteryWinDate = today;
+          const urKey = `${m.answerSpot.id}__UR`;
+          if (!player.ownedCards[urKey]) {
+            player.ownedCards[urKey] = {
+              spotId: m.answerSpot.id,
+              rarity: "UR",
+              obtainedAt: new Date().toISOString()
+            };
+            rewardType = "ur_card";
+          } else {
+            player.coins += 20;
+            rewardType = "coins_20";
+          }
+          savePlayerState(player);
+          syncCollectorProgress(true);
+          initLibraryFilters();
+        } else {
+          rewardType = "already_claimed";
+        }
+      }
+
+      m.result = {
+        isCorrect,
+        answerSpot: m.answerSpot,
+        guessedSpot: m.candidateSpots.find((s) => s.id === spotId) || null,
+        revealedCountAtGuess: m.revealedCount,
+        rewardType
+      };
+
+      if (isCorrect && rewardType === "ur_card") {
+        showBanner({
+          type: "daily",
+          title: `🔍 推理成功！獲得【${m.answerSpot.name}】UR 傳說卡！`,
+          text: "恭喜一舉猜中目標景點，今日首勝直接將該地點 UR 典藏卡收入集卡冊！"
+        });
+      } else if (isCorrect && rewardType === "coins_20") {
+        showBanner({
+          type: "daily",
+          title: `🔍 推理成功！獲得 +20 金幣`,
+          text: `你已擁有【${m.answerSpot.name}】的 UR 卡，今日首勝改贈 +20 金幣！`
+        });
+      }
+
+      renderAll();
+    };
+
+    /* ---------------- 旅行者總渲染 ---------------- */
+    function renderTraveler() {
+      const today = getTodayDateString();
+      const nsDone = player.travelerNorthSouthRewardDate === today && player.travelerNorthSouthFullClearBonusClaimed;
+      const rpDone = player.travelerRoutePlanWinDate === today;
+      const myDone = player.travelerMysteryWinDate === today;
+
+      const pillsEl = document.getElementById("travelerStatusPills");
+      if (pillsEl) {
+        pillsEl.innerHTML = `
+          <span class="px-3 py-1.5 rounded-full border font-semibold ${nsDone ? "bg-stone-100 border-stone-300 text-stone-500" : "bg-amber-50 border-amber-300 text-amber-900"}">
+            南北縱貫：${nsDone ? "今日全通關 ✓" : `今日已過 ${player.travelerNorthSouthRewardDate === today ? (player.travelerNorthSouthClearedSteps || 0) : 0}/7 關`}
+          </span>
+          <span class="px-3 py-1.5 rounded-full border font-semibold bg-emerald-50 border-emerald-300 text-emerald-900">
+            島嶼巡禮最高連段：${player.travelerIslandTourBestSteps || 0} 步
+          </span>
+          <span class="px-3 py-1.5 rounded-full border font-semibold ${rpDone ? "bg-stone-100 border-stone-300 text-stone-500" : "bg-amber-50 border-amber-300 text-amber-900"}">
+            旅程規劃：${rpDone ? "今日已領 +50幣 ✓" : "今日首勝 +50幣"}
+          </span>
+          <span class="px-3 py-1.5 rounded-full border font-semibold ${myDone ? "bg-stone-100 border-stone-300 text-stone-500" : "bg-violet-50 border-violet-300 text-violet-900"}">
+            推理旅行：${myDone ? "今日已領獎 ✓" : "今日首勝贈 UR卡"}
+          </span>
+        `;
+      }
+
+      const modeBtns = {
+        northSouth: document.getElementById("btnTravelerModeNorthSouth"),
+        islandTour: document.getElementById("btnTravelerModeIslandTour"),
+        routePlan: document.getElementById("btnTravelerModeRoutePlan"),
+        mystery: document.getElementById("btnTravelerModeMystery")
+      };
+      Object.entries(modeBtns).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === activeTravelerSubGame) {
+          btn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#1e6f5c] text-white shadow-xs inline-flex items-center gap-1.5";
+        } else {
+          btn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 inline-flex items-center gap-1.5";
+        }
+      });
+
+      const stage = document.getElementById("travelerStage");
+      if (!stage) return;
+
+      if (activeTravelerSubGame === "northSouth") {
+        stage.innerHTML = renderTravelerNorthSouthHtml();
+      } else if (activeTravelerSubGame === "islandTour") {
+        stage.innerHTML = renderTravelerIslandTourHtml();
+      } else if (activeTravelerSubGame === "routePlan") {
+        stage.innerHTML = renderTravelerRoutePlanHtml();
+      } else {
+        stage.innerHTML = renderTravelerMysteryHtml();
+      }
+    }
+
+    function renderTravelerNorthSouthHtml() {
+      const slots = ensureNorthSouthDailySetup();
+      const activeIdx = getNorthSouthActiveStepIdx();
+      const ownedEntries = getOwnedCardEntries();
+      const entryMap = new Map(ownedEntries.map((e) => [e.key, e]));
+
+      const stepsHtml = slots.map((req, idx) => {
+        const placedKey = travelerState.northSouth.placedKeys[idx];
+        const placedEntry = placedKey ? entryMap.get(placedKey) : null;
+        const isCurrent = idx === activeIdx;
+        const isCleared = Boolean(placedEntry);
+
+        return `
+          <div class="rounded-2xl p-3 border-2 transition flex flex-col justify-between gap-2 ${
+            isCleared
+              ? "bg-emerald-50/90 border-emerald-500"
+              : isCurrent
+                ? "bg-amber-50/95 border-amber-500 ring-2 ring-amber-300 shadow-sm"
+                : "bg-stone-50/80 border-stone-200 opacity-75"
+          }">
+            <div class="flex items-center justify-between gap-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${
+                isCleared ? "bg-emerald-600 text-white" : isCurrent ? "bg-amber-500 text-stone-950" : "bg-stone-300 text-stone-700"
+              }">
+                第 ${idx + 1} 站
+              </span>
+              <span class="text-[10px] font-bold ${isCleared ? "text-emerald-700" : isCurrent ? "text-amber-800" : "text-stone-400"}">
+                ${isCleared ? "已過關 (+10幣)" : isCurrent ? "▶ 當前關卡" : "🔒 待解鎖"}
+              </span>
+            </div>
+
+            <div>
+              <div class="font-serif-tc font-black text-base text-stone-900">${escapeHtml(req.cityLabel)}</div>
+              <div class="text-xs font-bold text-rose-700 mt-0.5">${escapeHtml(req.district)}</div>
+              <div class="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border border-stone-300 text-stone-800">
+                ${escapeHtml(req.category)}
+              </div>
+            </div>
+
+            ${
+              placedEntry
+                ? `<div class="p-2 rounded-xl bg-white border border-emerald-300 text-xs">
+                     <div class="flex items-center justify-between">
+                       <span class="px-1.5 py-0.2 rounded text-[10px] font-black rarity-badge-${placedEntry.rarity}">${placedEntry.rarity}</span>
+                       <span class="font-mono text-[10px] text-stone-400">${escapeHtml(placedEntry.spot.id)}</span>
+                     </div>
+                     <div class="font-bold text-stone-900 truncate mt-1">${escapeHtml(placedEntry.spot.name)}</div>
+                   </div>`
+                : `<div class="p-2 rounded-xl border border-dashed ${isCurrent ? "border-amber-400 bg-white/80 text-amber-900" : "border-stone-300 text-stone-400"} text-[11px] text-center">
+                     ${isCurrent ? "請從下方點選符合條件的卡片" : "需先通過前一關"}
+                   </div>`
+            }
+          </div>
+        `;
+      }).join("");
+
+      const currentReq = activeIdx < 7 ? slots[activeIdx] : null;
+      const eligibleForCurrent = currentReq
+        ? ownedEntries.filter(
+            (e) =>
+              spotMatchesCityAliases(e.spot.city, currentReq.aliases) &&
+              (!currentReq.district || currentReq.district === "全區" || e.spot.district === currentReq.district) &&
+              e.spot.category === currentReq.category
+          )
+        : [];
+
+      const handHtml = activeIdx >= 7
+        ? `<div class="col-span-full py-8 text-center bg-gradient-to-r from-emerald-50 via-amber-50 to-emerald-50 border border-emerald-300 rounded-2xl p-4 space-y-2">
+             <div class="font-serif-tc text-xl font-black text-emerald-900">🎉 恭喜完成今日「南北縱貫」七大關卡！</div>
+             <p class="text-xs text-stone-600">從臺北市一路南下貫通至屏東縣（每關 +10 金幣，七關全過額外 +100 金幣，共 170 金幣）。今日路線固定，可點擊上方「重新遊玩今日路線」再次挑戰，或等待明日 00:00 換日更新新路線！</p>
+           </div>`
+        : eligibleForCurrent.length === 0
+          ? `<div class="col-span-full py-8 text-center bg-rose-50/70 border border-dashed border-rose-300 rounded-2xl p-4 space-y-1.5">
+               <div class="text-sm font-bold text-rose-900">
+                 你目前尚未持有符合第 ${activeIdx + 1} 關「${escapeHtml(currentReq.cityLabel)} - ${escapeHtml(currentReq.district)} - ${escapeHtml(currentReq.category)}」的卡片
+               </div>
+               <p class="text-xs text-stone-600">可前往抽卡台試試手氣，或等待明日 00:00 換日後更新全新路線（路線於 00:00 前不可重置）！</p>
+             </div>`
+          : eligibleForCurrent.map((entry) => `
+              <div
+                role="button"
+                tabindex="0"
+                onclick="placeNorthSouthCard('${escapeAttr(entry.key)}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();placeNorthSouthCard('${escapeAttr(entry.key)}');}"
+                class="rounded-2xl p-3 border-2 border-emerald-500 bg-[#faf7f0] hover:bg-emerald-50 shadow-xs transition cursor-pointer flex flex-col justify-between gap-1.5"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+                  <span class="text-[11px] font-mono text-stone-500">${escapeHtml(entry.spot.id)}</span>
+                </div>
+                <div class="font-serif-tc font-bold text-sm text-stone-900 truncate">${escapeHtml(entry.spot.name)}</div>
+                <div class="text-[11px] text-stone-600">${escapeHtml(entry.spot.city)} · ${escapeHtml(entry.spot.district)} · ${escapeHtml(entry.spot.category)}</div>
+                <div class="pt-1">
+                  <span class="block w-full text-center py-1.5 rounded-xl bg-[#1e6f5c] text-white text-xs font-bold">
+                    放入第 ${activeIdx + 1} 關並過關 →
+                  </span>
+                </div>
+              </div>
+            `).join("");
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">模式一</span>
+                  <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">南北縱貫（從北到南七縣市接力闖關）</h3>
+                </div>
+                <p class="text-xs text-stone-500 mt-1">
+                  依序從「臺北市 → 新北市 → 桃園市 → 臺中市 → 台南市 → 高雄市 → 屏東縣」闖關，每關需同時符合縣市、行政區與分類；今日路線固定，需等待每日 00:00 換日更新（當日可重複遊玩）。每過一關得 10 金幣，七關全過額外贈送 100 金幣！
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="replayNorthSouthDailyRoute()"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 transition cursor-pointer"
+                title="清空目前擺放進度，重新挑戰今日同一條南北縱貫路線"
+              >
+                🔁 重新遊玩今日路線
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
+              ${stepsHtml}
+            </div>
+          </div>
+
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+            <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">
+              ${
+                currentReq
+                  ? `第 ${activeIdx + 1} 關可用手牌（${escapeHtml(currentReq.cityLabel)} · ${escapeHtml(currentReq.district)} · ${escapeHtml(currentReq.category)}）`
+                  : "今日七關已全數通關！"
+              }
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              ${handHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTravelerIslandTourHtml() {
+      ensureIslandTourDailySetup(false);
+      const state = travelerState.islandTour;
+      const ownedEntries = getOwnedCardEntries();
+      const usedKeys = new Set(state.chainEntries.map((c) => c.key));
+
+      // 只顯示尚未在本輪用過、且符合「目前方向 + 距離條件」或全部可檢視手牌（標示是否符合條件，方便玩家規劃）
+      const availableEntries = ownedEntries.filter((e) => !usedKeys.has(e.key) && e.spot.id !== state.currentSpot?.id);
+
+      const evaluatedEntries = availableEntries.map((e) => {
+        const distKm = calcGeoDistanceKm(state.currentSpot.coordinates, e.spot.coordinates);
+        const bearingDeg = calcGeoBearingDeg(state.currentSpot.coordinates, e.spot.coordinates);
+        const dirOk = isBearingInSector(bearingDeg, state.currentReq.centerDeg);
+        const distOk = state.currentReq.comparator === "gte"
+          ? distKm >= state.currentReq.distanceKm
+          : distKm <= state.currentReq.distanceKm;
+        return {
+          ...e,
+          distKm: Number(distKm.toFixed(1)),
+          bearingDeg: Math.round(bearingDeg),
+          isMatch: dirOk && distOk
+        };
+      }).sort((a, b) => Number(b.isMatch) - Number(a.isMatch) || a.distKm - b.distKm);
+
+      const chainTrailHtml = state.chainEntries.length === 0
+        ? `<span class="text-xs text-stone-400">尚未跨出第一步，請從下方點選符合方位與距離條件的卡片出發！</span>`
+        : state.chainEntries.map((step, idx) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-bold text-emerald-950">
+              <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[10px]">第${idx + 1}步</span>
+              <span>${escapeHtml(step.spot.name)}</span>
+              <span class="text-[10px] text-stone-500">(${step.distanceKm}km)</span>
+            </span>
+          `).join(`<span class="text-stone-400 font-bold">→</span>`);
+
+      const handGridHtml = ownedEntries.length === 0
+        ? `<div class="col-span-full py-10 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-sm">
+             你目前尚未持有任何卡片，請先前往「抽卡台」抽卡後再展開島嶼巡禮！
+           </div>`
+        : evaluatedEntries.length === 0
+          ? `<div class="col-span-full py-8 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-xs">
+               手牌已全數使用完畢，可點擊上方「重新開始本輪巡禮」再度挑戰！
+             </div>`
+          : evaluatedEntries.map((entry) => `
+              <div
+                role="button"
+                tabindex="0"
+                onclick="playIslandTourCard('${escapeAttr(entry.key)}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();playIslandTourCard('${escapeAttr(entry.key)}');}"
+                class="rounded-2xl p-2.5 border-2 transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                  entry.isMatch
+                    ? "border-emerald-500 bg-emerald-50/75 hover:bg-emerald-100/70 shadow-xs"
+                    : "border-stone-200 bg-[#faf7f0] opacity-75 hover:opacity-100"
+                }"
+              >
+                <div class="flex items-center justify-between gap-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md tabular-nums ${
+                    entry.isMatch ? "bg-emerald-600 text-white" : "bg-stone-200 text-stone-600"
+                  }">
+                    ${entry.distKm} km · ${entry.bearingDeg}°
+                  </span>
+                </div>
+                <div class="font-serif-tc font-bold text-xs sm:text-sm text-stone-900 truncate">${escapeHtml(entry.spot.name)}</div>
+                <div class="text-[11px] text-stone-500">${escapeHtml(entry.spot.city)} · ${escapeHtml(entry.spot.category)}</div>
+                <div class="pt-1">
+                  <span class="block w-full text-center py-1 rounded-lg text-[11px] font-bold ${
+                    entry.isMatch ? "bg-[#1e6f5c] text-white" : "bg-stone-200 text-stone-600"
+                  }">
+                    ${entry.isMatch ? "✓ 符合條件・前往此地" : "嘗試連接"}
+                  </span>
+                </div>
+              </div>
+            `).join("");
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-900">模式二</span>
+                  <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">島嶼巡禮（真實方位與公里數無限接龍）</h3>
+                </div>
+                <p class="text-xs text-stone-500 mt-1">
+                  從今日起始地點出發，依序打出符合「指定方位（±55°）與真實經緯度距離」的卡片不斷延伸！每刷新歷史最高連段紀錄（每突破 1 步）即獲得 <strong>+100 金幣</strong>。
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="restartIslandTourRun()"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 transition cursor-pointer"
+              >
+                🔄 重新開始本輪巡禮
+              </button>
+            </div>
+
+            <!-- Current Anchor & Target Requirement -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-gradient-to-r from-teal-900 via-[#1e4d43] to-stone-800 text-amber-50 p-5 rounded-2xl">
+              <div class="lg:col-span-5 space-y-1">
+                <div class="text-[11px] font-bold text-emerald-200">📍 目前所在位置（第 ${state.chainEntries.length} 步）</div>
+                <div class="font-serif-tc text-xl sm:text-2xl font-black text-white">${escapeHtml(state.currentSpot?.name || "")}</div>
+                <div class="text-xs text-emerald-100/90">
+                  ${escapeHtml(state.currentSpot?.city || "")} ${escapeHtml(state.currentSpot?.district || "")} ｜ 座標 ${state.currentSpot?.coordinates.lat.toFixed(4)}°N, ${state.currentSpot?.coordinates.lng.toFixed(4)}°E
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bg-white/10 border border-amber-300/40 rounded-2xl p-4 space-y-1">
+                <div class="text-xs font-bold text-amber-200">🧭 下一站地理條件要求</div>
+                <div class="font-serif-tc text-lg sm:text-2xl font-black text-amber-300">
+                  ${escapeHtml(state.currentReq?.text || "")}
+                </div>
+                <div class="text-[11px] text-emerald-100/85">
+                  歷史最高連段紀錄：<strong>${player.travelerIslandTourBestSteps || 0} 步</strong>（目前已領獎至第 ${player.travelerIslandTourRewardedSteps || 0} 步）
+                </div>
+              </div>
+            </div>
+
+            ${
+              state.lastStatusMessage
+                ? `<div class="p-3.5 rounded-2xl text-xs font-bold border ${
+                    state.lastStatusMessage.ok
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                      : "bg-rose-50 border-rose-300 text-rose-900"
+                  }">
+                    ${escapeHtml(state.lastStatusMessage.text)}
+                  </div>`
+                : ""
+            }
+
+            <!-- Journey Trail -->
+            <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2">
+              <div class="text-xs font-bold text-stone-700">本輪已走過路線（起點：${escapeHtml(state.startSpot?.name || "")}）</div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${chainTrailHtml}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">選擇下一站卡片（綠色標示為符合條件的卡片）</h4>
+              <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                符合條件手牌：${evaluatedEntries.filter((e) => e.isMatch).length} 張
+              </span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-[420px] overflow-y-auto pr-1">
+              ${handGridHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTravelerRoutePlanHtml() {
+      const plan = ensureRoutePlanDailySetup();
+      const ownedEntries = getOwnedCardEntries();
+      const today = getTodayDateString();
+      const doneToday = player.travelerRoutePlanWinDate === today;
+
+      plan.selectedKeys = plan.selectedKeys.filter((k) => ownedEntries.some((e) => e.key === k));
+      const chosen = plan.selectedKeys.map((k) => ownedEntries.find((e) => e.key === k)).filter(Boolean);
+
+      const slotsHtml = [0, 1, 2, 3].map((idx) => {
+        const entry = chosen[idx];
+        const roleLabel = idx === 0 ? "第 1 站（起點）" : idx === 3 ? "第 4 站（終點）" : `第 ${idx + 1} 站（中繼）`;
+        if (!entry) {
+          return `
+            <div class="rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 p-4 flex flex-col items-center justify-center text-center min-h-[150px]">
+              <span class="text-xs font-bold text-stone-500">${roleLabel}</span>
+              <span class="text-[11px] text-stone-400 mt-1">從下方點選卡片加入</span>
+            </div>
+          `;
+        }
+        return `
+          <div
+            role="button"
+            tabindex="0"
+            onclick="toggleRoutePlanCard('${escapeAttr(entry.key)}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRoutePlanCard('${escapeAttr(entry.key)}');}"
+            class="rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 p-3 flex flex-col justify-between gap-1.5 cursor-pointer hover:border-rose-500 transition"
+          >
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-extrabold text-emerald-800">${roleLabel}</span>
+              <span class="font-bold text-rose-600">✕ 移除</span>
+            </div>
+            <div class="font-serif-tc font-bold text-sm text-stone-900 truncate">${escapeHtml(entry.spot.name)}</div>
+            <div class="text-[11px] text-stone-600">${escapeHtml(entry.spot.city)} · ${escapeHtml(entry.spot.category)}</div>
+            <div class="text-[10px] font-mono text-stone-500">${entry.spot.coordinates.lat.toFixed(3)}°N, ${entry.spot.coordinates.lng.toFixed(3)}°E</div>
+          </div>
+        `;
+      }).join("");
+
+      const res = plan.lastResult;
+      const handGridHtml = ownedEntries.length === 0
+        ? `<div class="col-span-full py-10 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-sm">
+             你目前尚未持有任何卡片，請先前往「抽卡台」抽卡後再來規劃旅程！
+           </div>`
+        : ownedEntries.map((entry) => {
+            const orderIdx = plan.selectedKeys.indexOf(entry.key);
+            const isSelected = orderIdx !== -1;
+            return `
+              <div
+                role="button"
+                tabindex="0"
+                onclick="toggleRoutePlanCard('${escapeAttr(entry.key)}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRoutePlanCard('${escapeAttr(entry.key)}');}"
+                class="rounded-2xl p-2.5 border-2 transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                  isSelected
+                    ? "border-emerald-600 bg-emerald-50/80 shadow-xs"
+                    : "border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0]"
+                }"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+                  <span class="text-[10px] font-bold text-stone-500">${escapeHtml(entry.spot.city)}</span>
+                </div>
+                <div class="font-serif-tc font-bold text-xs sm:text-sm text-stone-900 truncate">${escapeHtml(entry.spot.name)}</div>
+                <div class="text-[11px] text-stone-500">${escapeHtml(entry.spot.category)}</div>
+                <div class="pt-1">
+                  <span class="block w-full text-center py-1 rounded-lg text-[11px] font-bold ${
+                    isSelected ? "bg-emerald-700 text-white" : "bg-stone-200/80 text-stone-700"
+                  }">
+                    ${isSelected ? `✓ 已排入第 ${orderIdx + 1} 站` : "+ 加入旅程"}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">模式三</span>
+                  <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">旅程規劃（每日三項條件四站路線設計）</h3>
+                </div>
+                <p class="text-xs text-stone-500 mt-1">
+                  依序選出 4 張卡片組成「起點 → 第 2 站 → 第 3 站 → 終點」，同時達成今日三項規劃條件即可獲得 <strong>+50 金幣</strong>（每日限領一次）。
+                </p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full ${
+                doneToday ? "bg-stone-200 text-stone-600" : "bg-amber-100 text-amber-900 border border-amber-300"
+              }">
+                ${doneToday ? "今日 +50 金幣已領取 ✓" : "今日首勝獎勵：+50 金幣"}
+              </span>
+            </div>
+
+            <!-- 3 Daily Requirements -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-300">
+                <div class="text-[11px] font-bold text-amber-800">條件 ①</div>
+                <div class="text-xs sm:text-sm font-black text-stone-900 mt-0.5">${escapeHtml(plan.req1.label)}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-300">
+                <div class="text-[11px] font-bold text-emerald-800">條件 ②</div>
+                <div class="text-xs sm:text-sm font-black text-stone-900 mt-0.5">${escapeHtml(plan.req2.label)}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-300">
+                <div class="text-[11px] font-bold text-sky-800">條件 ③（起終點距離）</div>
+                <div class="text-xs sm:text-sm font-black text-stone-900 mt-0.5">${escapeHtml(plan.req3.label)}</div>
+              </div>
+            </div>
+
+            <!-- 4 Route Slots -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${slotsHtml}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onclick="clearRoutePlanSelection()"
+                ${chosen.length === 0 ? "disabled" : ""}
+                class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 transition cursor-pointer disabled:opacity-40"
+              >
+                清空路線
+              </button>
+              <button
+                type="button"
+                onclick="evaluateRoutePlan()"
+                ${chosen.length !== 4 ? "disabled" : ""}
+                class="px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#1e6f5c] to-emerald-600 hover:brightness-105 text-white shadow-md transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                🗺️ 驗證旅程規劃（${chosen.length} / 4 站）
+              </button>
+            </div>
+
+            ${
+              res
+                ? `<div class="rounded-2xl p-4 border-2 space-y-2 animate-card-in ${
+                    res.allPassed ? "bg-emerald-50 border-emerald-400" : "bg-rose-50/70 border-rose-300"
+                  }">
+                    <div class="font-serif-tc text-lg font-black ${res.allPassed ? "text-emerald-900" : "text-rose-900"}">
+                      ${res.allPassed ? "🎉 旅程規劃完美通過！" : "❌ 尚有條件未達成，請調整路線再試"}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-bold">
+                      <div class="${res.pass1 ? "text-emerald-700" : "text-rose-700"}">${res.pass1 ? "✓" : "✕"} 條件 ①：${escapeHtml(plan.req1.label)}</div>
+                      <div class="${res.pass2 ? "text-emerald-700" : "text-rose-700"}">${res.pass2 ? "✓" : "✕"} 條件 ②：${escapeHtml(plan.req2.label)}</div>
+                      <div class="${res.pass3 ? "text-emerald-700" : "text-rose-700"}">${res.pass3 ? "✓" : "✕"} 條件 ③：起終點直線 ${res.directSpanKm} km（總里程 ${res.totalRouteKm} km）</div>
+                    </div>
+                    ${
+                      res.coinEarned > 0
+                        ? `<div class="text-xs font-black text-amber-800">獲得今日首勝獎勵 +${res.coinEarned} 金幣！</div>`
+                        : ""
+                    }
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+            <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">選擇手牌安排四站順序（共持有 ${ownedEntries.length} 張）</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-[380px] overflow-y-auto pr-1">
+              ${handGridHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTravelerMysteryHtml() {
+      ensureMysteryReady();
+      const m = travelerState.mystery;
+      const today = getTodayDateString();
+      const doneToday = player.travelerMysteryWinDate === today;
+
+      const visibleClues = m.clues.slice(0, m.revealedCount);
+      const cluesHtml = visibleClues.map((c, idx) => `
+        <div class="p-3.5 rounded-2xl bg-violet-50/70 border border-violet-200 text-xs sm:text-sm text-stone-800 leading-relaxed animate-card-in">
+          <span class="font-bold text-violet-900">${escapeHtml(c)}</span>
+        </div>
+      `).join("");
+
+      const candidatesHtml = m.candidateSpots.map((spot) => {
+        const isGuessed = m.guessedSpotId === spot.id;
+        const isAnswer = m.result && spot.id === m.answerSpot.id;
+        let cardClass = "border-[#e4dccb] hover:border-violet-600 bg-[#faf7f0]";
+        if (m.result) {
+          if (isAnswer) cardClass = "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-300";
+          else if (isGuessed) cardClass = "border-rose-500 bg-rose-50";
+          else cardClass = "border-stone-200 bg-stone-50 opacity-65";
+        }
+
+        return `
+          <div
+            role="button"
+            tabindex="0"
+            onclick="submitMysteryGuess('${escapeAttr(spot.id)}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();submitMysteryGuess('${escapeAttr(spot.id)}');}"
+            class="rounded-2xl p-3 border-2 transition ${m.result ? "cursor-default" : "cursor-pointer"} flex flex-col justify-between gap-1.5 ${cardClass}"
+          >
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-mono font-bold text-stone-500">${escapeHtml(spot.id)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200/80 text-stone-700">${escapeHtml(spot.category)}</span>
+            </div>
+            <div class="font-serif-tc font-bold text-sm text-stone-900">${escapeHtml(spot.name)}</div>
+            <div class="text-[11px] text-stone-600">${escapeHtml(spot.city)} · ${escapeHtml(spot.district || "全區")}</div>
+            <div class="pt-1">
+              <span class="block w-full text-center py-1.5 rounded-xl text-xs font-bold ${
+                m.result
+                  ? isAnswer
+                    ? "bg-emerald-600 text-white"
+                    : isGuessed
+                      ? "bg-rose-600 text-white"
+                      : "bg-stone-200 text-stone-500"
+                  : "bg-violet-700 hover:bg-violet-800 text-white"
+              }">
+                ${
+                  m.result
+                    ? isAnswer
+                      ? "✓ 正確答案！"
+                      : isGuessed
+                        ? "✕ 你的猜測"
+                        : "候選地點"
+                    : "🔍 鎖定此地點並作答"
+                }
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-900">模式四</span>
+                  <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">推理旅行（五道線索・一擊鎖定秘境）</h3>
+                </div>
+                <p class="text-xs text-stone-500 mt-1">
+                  系統隨機選定一處臺灣景點並逐步釋出最多 5 條地理與特色線索。<strong>每題只有 1 次猜測機會</strong>，猜對即可直接獲得該地點的 <strong>UR 傳說卡</strong>（若已擁有該 UR 卡則改贈 50 金幣，每日限領一次）。
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-3 py-1.5 rounded-full ${
+                  doneToday ? "bg-stone-200 text-stone-600" : "bg-violet-100 text-violet-900 border border-violet-300"
+                }">
+                  ${doneToday ? "今日 UR 獎勵已領 ✓" : "今日首勝：贈該卡 UR（已有改贈 20 幣）"}
+                </span>
+                <button
+                  type="button"
+                  onclick="restartMysteryRound()"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 transition cursor-pointer"
+                >
+                  🎲 換新題目
+                </button>
+              </div>
+            </div>
+
+            <!-- Clues Section -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-stone-700">已公開線索（${m.revealedCount} / 5 條）</span>
+                <button
+                  type="button"
+                  onclick="revealNextMysteryClue()"
+                  ${m.revealedCount >= 5 || Boolean(m.result) ? "disabled" : ""}
+                  class="px-4 py-1.5 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  💡 索取下一條線索（${m.revealedCount}/5）
+                </button>
+              </div>
+
+              <div class="space-y-2">
+                ${cluesHtml}
+              </div>
+            </div>
+
+            ${
+              m.result
+                ? `<div class="rounded-2xl p-4 border-2 space-y-2 animate-card-in ${
+                    m.result.isCorrect ? "bg-emerald-50 border-emerald-400" : "bg-rose-50 border-rose-300"
+                  }">
+                    <div class="font-serif-tc text-lg sm:text-xl font-black ${
+                      m.result.isCorrect ? "text-emerald-900" : "text-rose-900"
+                    }">
+                      ${
+                        m.result.isCorrect
+                          ? `🎉 推理完全正確！答案就是【${escapeHtml(m.result.answerSpot.name)}】`
+                          : `💥 推理失敗！正確答案是【${escapeHtml(m.result.answerSpot.name)}】（${escapeHtml(m.result.answerSpot.city)} ${escapeHtml(m.result.answerSpot.district)}）`
+                      }
+                    </div>
+                    <div class="text-xs font-bold text-stone-700">
+                      ${
+                        m.result.isCorrect
+                          ? m.result.rewardType === "ur_card"
+                            ? `✨ 已直接獲得【${escapeHtml(m.result.answerSpot.name)}】UR 傳說卡！`
+                            : m.result.rewardType === "coins_20"
+                              ? "🪙 你已持有此卡的 UR 等級，改贈 +20 金幣！"
+                              : "今日推理旅行獎勵已領取過，可點擊「換新題目」繼續練習推理！"
+                          : "本題唯一一次機會已使用完畢，點擊上方「換新題目」挑戰下一題吧！"
+                      }
+                    </div>
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <!-- 8 Candidate Choices -->
+          <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">候選景點名單（請謹慎選擇，僅有 1 次作答機會）</h4>
+              <span class="text-xs text-stone-500">共 8 處候選地點</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              ${candidatesHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderAll() {
       const { claimableRewardsCount } = syncCollectorProgress(false);
-      renderHudAndStats();
-      renderHomeTitleShowcase();
-
       const tabBadge = document.getElementById("tabCollectorBadge");
       if (tabBadge) {
         if (claimableRewardsCount > 0) {
@@ -4318,51 +5793,61 @@
         }
       }
 
+      renderHomeTitleShowcase();
+      renderHudAndStats();
       if (activeTab === "album") renderAlbum();
       if (activeTab === "library") renderLibrary();
       if (activeTab === "collector") renderCollector();
       if (activeTab === "arena") renderArena();
-    }
-
-    function showBanner({ type, title, text }) {
-      const container = document.getElementById("bannerContainer");
-      const palette = type === "warn"
-        ? "bg-rose-50 border-rose-300 text-rose-900"
-        : "bg-amber-50 border-amber-300 text-amber-950";
-
-      container.innerHTML = `
-        <div class="rounded-2xl border ${palette} px-4 py-3 shadow-xs flex items-start justify-between gap-3 animate-card-in">
-          <div class="text-xs sm:text-sm">
-            <strong class="font-bold">${escapeHtml(title)}</strong>
-            <span class="ml-1.5">${escapeHtml(text)}</span>
-          </div>
-          <button type="button" onclick="this.parentElement.parentElement.innerHTML=''" class="text-xs font-bold opacity-60 hover:opacity-100 cursor-pointer">✕</button>
-        </div>
-      `;
+      if (activeTab === "traveler") renderTraveler();
     }
 
     function switchTab(tabName) {
       activeTab = tabName;
-      const secondRowTabs = new Set(["collector", "arena", "traveler"]);
       document.querySelectorAll(".tab-btn").forEach((btn) => {
-        const tabKey = btn.getAttribute("data-tab");
-        const isTarget = tabKey === tabName;
-        const rowDivider = secondRowTabs.has(tabKey) ? "border-t border-[#efe9dc]/80 sm:border-t-0" : "";
+        const isTarget = btn.getAttribute("data-tab") === tabName;
+        const mobileBorder = btn.classList.contains("border-t") ? " border-t border-[#efe9dc]/80 sm:border-t-0" : "";
         btn.className = isTarget
-          ? `tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer ${rowDivider}`.trim()
-          : `tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer ${rowDivider}`.trim();
+          ? `tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-[#1e6f5c] text-[#1e6f5c] whitespace-nowrap transition cursor-pointer${mobileBorder}`
+          : `tab-btn px-2 sm:px-4 py-2 sm:py-2.5 text-sm font-semibold text-center border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap transition cursor-pointer${mobileBorder}`;
       });
 
-      ["gacha", "album", "library", "collector", "arena", "traveler"].forEach((name) => {
-        const el = document.getElementById(`tab-${name}`);
-        if (el) el.classList.toggle("hidden", tabName !== name);
-      });
+      document.getElementById("tab-gacha").classList.toggle("hidden", tabName !== "gacha");
+      document.getElementById("tab-album").classList.toggle("hidden", tabName !== "album");
+      document.getElementById("tab-library").classList.toggle("hidden", tabName !== "library");
+      document.getElementById("tab-collector").classList.toggle("hidden", tabName !== "collector");
+      document.getElementById("tab-arena").classList.toggle("hidden", tabName !== "arena");
+      document.getElementById("tab-traveler").classList.toggle("hidden", tabName !== "traveler");
 
-      renderAll();
+      if (tabName === "album") renderAlbum();
+      if (tabName === "library") renderLibrary();
+      if (tabName === "collector") renderCollector();
+      if (tabName === "arena") renderArena();
+      if (tabName === "traveler") renderTraveler();
+    }
+
+    function showBanner(msg) {
+      const container = document.getElementById("bannerContainer");
+      const palette =
+        msg.type === "warn"
+          ? "bg-rose-50 border-rose-300 text-rose-900"
+          : msg.type === "first"
+            ? "bg-gradient-to-r from-amber-100 via-amber-50 to-emerald-50 border-amber-300 text-stone-900"
+            : "bg-emerald-50 border-emerald-300 text-emerald-950";
+
+      container.innerHTML = `
+        <div class="rounded-2xl border ${palette} px-4 py-3 flex items-center justify-between gap-3 shadow-xs animate-card-in">
+          <div class="text-xs sm:text-sm">
+            <strong class="font-bold mr-1.5">${escapeHtml(msg.title)}</strong>
+            <span>${escapeHtml(msg.text)}</span>
+          </div>
+          <button type="button" onclick="this.parentElement.remove()" class="text-xs font-bold px-2 py-1 rounded-lg hover:bg-black/5 cursor-pointer shrink-0">✕</button>
+        </div>
+      `;
     }
 
     function escapeHtml(str) {
-      return String(str ?? "")
+      return String(str)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -4374,7 +5859,148 @@
       return escapeHtml(str);
     }
 
-    document.addEventListener("DOMContentLoaded", async () => {
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    document.getElementById("btnPullOne").addEventListener("click", () => performGachaPull(1));
+    document.getElementById("btnPullTen").addEventListener("click", () => performGachaPull(10));
+
+    document.getElementById("btnAlbumCover").addEventListener("click", () => {
+      albumMode = "cover";
+      renderAlbum();
+    });
+
+    document.getElementById("btnAlbumPrev").addEventListener("click", () => {
+      if (albumMode === "cover") return;
+      const step = albumSpread === "double" ? 2 : 1;
+      if (albumPageIndex <= 0) {
+        albumMode = "cover";
+      } else {
+        albumPageIndex = Math.max(0, albumPageIndex - step);
+      }
+      renderAlbum();
+    });
+
+    document.getElementById("btnAlbumNext").addEventListener("click", () => {
+      const totalPages = getTotalAlbumPages();
+      if (albumMode === "cover") {
+        albumMode = "page";
+        albumPageIndex = 0;
+        renderAlbum();
+        return;
+      }
+      const step = albumSpread === "double" ? 2 : 1;
+      if (albumPageIndex + step < totalPages) {
+        albumPageIndex += step;
+        renderAlbum();
+      }
+    });
+
+    function jumpToAlbumPageFromInput() {
+      const input = document.getElementById("albumJumpPageInput");
+      if (!input) return;
+      const totalPages = getTotalAlbumPages();
+      const targetPage = parseInt(input.value, 10);
+      if (!Number.isFinite(targetPage) || targetPage < 1) return;
+      const clampedPage = Math.min(totalPages, targetPage);
+      albumMode = "page";
+      albumPageIndex = clampedPage - 1;
+      input.value = "";
+      renderAlbum();
+    }
+
+    document.getElementById("btnAlbumJumpPage").addEventListener("click", jumpToAlbumPageFromInput);
+    document.getElementById("albumJumpPageInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        jumpToAlbumPageFromInput();
+      }
+    });
+
+    document.getElementById("btnSpreadSingle").addEventListener("click", () => {
+      albumSpread = "single";
+      if (albumMode === "cover") albumMode = "page";
+      renderAlbum();
+    });
+
+    document.getElementById("btnSpreadDouble").addEventListener("click", () => {
+      albumSpread = "double";
+      if (albumMode === "cover") albumMode = "page";
+      renderAlbum();
+    });
+
+    document.getElementById("filterCity").addEventListener("change", (e) => {
+      libCity = e.target.value;
+      libPage = 1;
+      renderLibrary();
+    });
+
+    document.getElementById("filterRarity").addEventListener("change", (e) => {
+      libRarity = e.target.value;
+      libPage = 1;
+      renderLibrary();
+    });
+
+    document.getElementById("sortField").addEventListener("change", (e) => {
+      libSortField = e.target.value;
+      libPage = 1;
+      renderLibrary();
+    });
+
+    document.getElementById("sortDirection").addEventListener("change", (e) => {
+      libSortDir = e.target.value;
+      libPage = 1;
+      renderLibrary();
+    });
+
+    document.getElementById("btnLibPrev").addEventListener("click", () => {
+      if (libPage > 1) {
+        libPage -= 1;
+        renderLibrary();
+      }
+    });
+
+    document.getElementById("btnLibNext").addEventListener("click", () => {
+      libPage += 1;
+      renderLibrary();
+    });
+
+    document.getElementById("btnCloseCardModal").addEventListener("click", closeCardModal);
+    document.getElementById("cardModal").addEventListener("click", (e) => {
+      if (e.target.id === "cardModal") closeCardModal();
+    });
+
+    document.getElementById("btnOpenImport").addEventListener("click", openImportModal);
+    document.getElementById("btnCloseImportModal").addEventListener("click", closeImportModal);
+    document.getElementById("importModal").addEventListener("click", (e) => {
+      if (e.target.id === "importModal") closeImportModal();
+    });
+
+    document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("jsonTextarea").value = String(reader.result || "");
+      };
+      reader.readAsText(file, "UTF-8");
+    });
+
+    document.getElementById("btnLoadSampleFormat").addEventListener("click", () => {
+      document.getElementById("jsonTextarea").value = JSON.stringify(INITIAL_SPOTS, null, 2);
+    });
+
+    document.getElementById("btnConfirmImport").addEventListener("click", handleImportJson);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeCardModal();
+        closeImportModal();
+      }
+    });
+
+    async function bootstrapApp() {
       initLibraryFilters();
       renderAll();
 
@@ -4384,183 +6010,20 @@
 
       const externalResult = await fetchExternalCardsJson();
       if (externalResult.ok) {
-        spots = externalResult.spots;
-        saveSpotsDataset(spots);
-        initLibraryFilters();
-        renderAll();
-        console.log(`已綁定 ${CARDS_JSON_URL}，共載入 ${spots.length} 筆景點。`);
-      } else {
-        console.info(`未載入外部 ${CARDS_JSON_URL}（${externalResult.reason}），目前使用本地暫存或預設卡池（${spots.length} 筆）。`);
+        applyImportedSpots(
+          externalResult.spots,
+          loginBannerMessage
+            ? null
+            : {
+                type: "daily",
+                title: "已自動載入外部景點卡池",
+                text: `成功從 taiwan-cards.json 載入 ${externalResult.spots.length} 筆臺灣景點資料。`
+              }
+        );
       }
+    }
 
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
-      });
-
-      document.getElementById("btnPullOne").addEventListener("click", () => performGachaPull(1));
-      document.getElementById("btnPullTen").addEventListener("click", () => performGachaPull(10));
-
-      document.addEventListener("click", (e) => {
-        const target = e.target.closest("#btnAlbumCover, #btnAlbumPrev, #btnAlbumNext, #btnAlbumJumpPage, #btnSpreadSingle, #btnSpreadDouble");
-        if (!target) return;
-
-        if (target.id === "btnAlbumJumpPage") {
-          const input = document.getElementById("albumJumpPageInput");
-          const totalPages = getTotalAlbumPages();
-          const parsedPage = parseInt(input?.value || "1", 10);
-          const safePage = Number.isFinite(parsedPage) ? Math.min(totalPages, Math.max(1, parsedPage)) : 1;
-          albumMode = "page";
-          albumPageIndex = safePage - 1;
-          if (input) input.value = String(safePage);
-          renderAlbum();
-          return;
-        }
-
-        if (target.id === "btnAlbumCover") {
-          albumMode = "cover";
-          albumPageIndex = 0;
-          renderAlbum();
-          return;
-        }
-
-        if (target.id === "btnAlbumPrev") {
-          if (albumMode !== "page") return;
-          const step = albumSpread === "double" ? 2 : 1;
-          if (albumPageIndex - step < 0) {
-            albumMode = "cover";
-            albumPageIndex = 0;
-          } else {
-            albumPageIndex -= step;
-          }
-          renderAlbum();
-          return;
-        }
-
-        if (target.id === "btnAlbumNext") {
-          const totalPages = getTotalAlbumPages();
-          const step = albumSpread === "double" ? 2 : 1;
-          if (albumMode === "cover") {
-            albumMode = "page";
-            albumPageIndex = 0;
-            renderAlbum();
-          } else if (albumPageIndex + step < totalPages) {
-            albumPageIndex += step;
-            renderAlbum();
-          }
-          return;
-        }
-
-        if (target.id === "btnSpreadSingle") {
-          albumSpread = "single";
-          if (albumMode === "cover") {
-            albumMode = "page";
-            albumPageIndex = 0;
-          }
-          renderAlbum();
-          return;
-        }
-
-        if (target.id === "btnSpreadDouble") {
-          albumSpread = "double";
-          if (albumMode === "cover") {
-            albumMode = "page";
-            albumPageIndex = 0;
-          }
-          renderAlbum();
-          return;
-        }
-
-        if (target.id === "btnAlbumAddSampleSpots") {
-          const sampleExtra = [
-            { id: "TW-010", name: "淡水紅毛城", category: "歷史古蹟", coordinates: { lat: 25.1788, lng: 121.4326 }, city: "新北市", district: "淡水區", power: 860, image: "", description: "俯瞰淡水河口的百年紅磚古堡，見證北臺灣海防歷史。" },
-            { id: "TW-011", name: "國立臺灣博物館", category: "博物展館", coordinates: { lat: 25.0427, lng: 121.5150 }, city: "臺北市", district: "中正區", power: 895, image: "", description: "坐落於二二八和平公園內的古典柱式博物館。" },
-            { id: "TW-012", name: "阿里山祝山觀日", category: "自然景觀", coordinates: { lat: 23.5119, lng: 120.8266 }, city: "嘉義縣", district: "阿里山鄉", power: 950, image: "", description: "迎著玉山群峰曙光與雲海的經典高山景致。" },
-            { id: "TW-013", name: "鹿港龍山寺", category: "宗廟建築", coordinates: { lat: 24.0548, lng: 120.4316 }, city: "彰化縣", district: "鹿港鎮", power: 915, image: "", description: "格局宏偉的清代古剎，藻井與木雕工藝極具代表性。" },
-            { id: "TW-014", name: "華山1914文創園區", category: "文創景點", coordinates: { lat: 25.0442, lng: 121.5294 }, city: "臺北市", district: "中正區", power: 845, image: "", description: "由舊酒廠改造的藝文展演與創意市集基地。" },
-            { id: "TW-015", name: "安平老街", category: "老街市集", coordinates: { lat: 23.0005, lng: 120.1656 }, city: "臺南市", district: "安平區", power: 820, image: "", description: "臺灣最早形成的老街之一，巷弄美食與古厝交織。" },
-            { id: "TW-016", name: "大安森林公園", category: "公眾場域", coordinates: { lat: 25.0330, lng: 121.5356 }, city: "臺北市", district: "大安區", power: 850, image: "", description: "都會區綠肺與生態池棲地，四季鳥況與林蔭豐富。" },
-            { id: "TW-017", name: "鼻頭角稜谷步道", category: "自然景觀", coordinates: { lat: 25.1243, lng: 121.9154 }, city: "新北市", district: "瑞芳區", power: 905, image: "", description: "沿岬角海崖蜿蜒而行的山海步道，視野遼闊。" },
-            { id: "TW-018", name: "鶯歌陶瓷博物館", category: "博物展館", coordinates: { lat: 24.9493, lng: 121.3518 }, city: "新北市", district: "鶯歌區", power: 875, image: "", description: "以清水模與鋼骨架構展現臺灣陶藝傳承的展館。" }
-          ];
-          const existingIds = new Set(spots.map((s) => s.id));
-          const merged = [...spots];
-          sampleExtra.forEach((item, idx) => {
-            if (!existingIds.has(item.id)) merged.push(normalizeSpot(item, merged.length + idx));
-          });
-          applyImportedSpots(merged, {
-            type: "daily",
-            title: "已補齊測試景點至 " + merged.length + " 筆！",
-            text: "集卡冊現已具備至少 2 頁（TW-001～TW-018），可測試下一頁與雙頁對開。"
-          });
-          albumMode = "page";
-          albumPageIndex = 0;
-          renderAlbum();
-        }
-      });
-
-      document.getElementById("filterCity").addEventListener("change", (e) => {
-        libCity = e.target.value;
-        libPage = 1;
-        renderLibrary();
-      });
-
-      document.getElementById("filterRarity").addEventListener("change", (e) => {
-        libRarity = e.target.value;
-        libPage = 1;
-        renderLibrary();
-      });
-
-      document.getElementById("sortField").addEventListener("change", (e) => {
-        libSortField = e.target.value;
-        libPage = 1;
-        renderLibrary();
-      });
-
-      document.getElementById("sortDirection").addEventListener("change", (e) => {
-        libSortDir = e.target.value;
-        libPage = 1;
-        renderLibrary();
-      });
-
-      document.getElementById("btnLibPrev").addEventListener("click", () => {
-        if (libPage > 1) {
-          libPage -= 1;
-          renderLibrary();
-        }
-      });
-
-      document.getElementById("btnLibNext").addEventListener("click", () => {
-        const totalPages = Math.max(1, Math.ceil(getFilteredAndSortedLibrarySpots().length / LIB_PAGE_SIZE));
-        if (libPage < totalPages) {
-          libPage += 1;
-          renderLibrary();
-        }
-      });
-
-      document.getElementById("btnCloseCardModal").addEventListener("click", closeCardModal);
-      document.getElementById("cardModal").addEventListener("click", (e) => {
-        if (e.target.id === "cardModal") closeCardModal();
-      });
-
-      document.getElementById("btnOpenImport").addEventListener("click", openImportModal);
-      document.getElementById("btnCloseImportModal").addEventListener("click", closeImportModal);
-      document.getElementById("importModal").addEventListener("click", (e) => {
-        if (e.target.id === "importModal") closeImportModal();
-      });
-      document.getElementById("btnConfirmImport").addEventListener("click", handleImportJson);
-      document.getElementById("btnLoadSampleFormat").addEventListener("click", () => {
-        document.getElementById("jsonTextarea").value = JSON.stringify(spots.slice(0, 3), null, 2);
-      });
-      document.getElementById("jsonFileInput").addEventListener("change", (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          document.getElementById("jsonTextarea").value = String(ev.target?.result || "");
-        };
-        reader.readAsText(file, "utf-8");
-      });
-    });
+    bootstrapApp();
   </script>
 </body>
 </html>
