@@ -6308,16 +6308,7 @@
 
       const externalResult = await fetchExternalCardsJson();
       if (externalResult.ok) {
-        applyImportedSpots(
-          externalResult.spots,
-          loginBannerMessage
-            ? null
-            : {
-                type: "daily",
-                title: "已自動載入外部景點卡池",
-                text: `成功從 taiwan-cards.json 載入 ${externalResult.spots.length} 筆臺灣景點資料。`
-              }
-        );
+  applyImportedSpots(externalResult.spots, null);
       } else {
         console.error("外部景點 JSON 載入失敗：", externalResult.reason);
         showBanner({
