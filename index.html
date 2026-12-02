@@ -1366,7 +1366,8 @@
         travelerIslandTourBestSteps: 0,
         travelerIslandTourRewardedSteps: 0,
         travelerRoutePlanWinDate: null,
-        travelerMysteryWinDate: null
+        travelerMysteryWinDate: null,
+        albumCoverCardKey: null
       };
     }
 
@@ -2632,6 +2633,85 @@
         btnPrev.disabled = true;
         btnNext.disabled = false;
 
+        // 解析封面展示卡（僅作展示複本，完全不影響內頁原有格位）
+        let coverCardEntry = null;
+        if (player.albumCoverCardKey && player.ownedCards[player.albumCoverCardKey]) {
+          const sepIdx = player.albumCoverCardKey.lastIndexOf("__");
+          if (sepIdx !== -1) {
+            const cSpotId = player.albumCoverCardKey.slice(0, sepIdx);
+            const cRarity = player.albumCoverCardKey.slice(sepIdx + 2);
+            const cSpot = spots.find((s) => s.id === cSpotId);
+            if (cSpot && RARITY_ORDER.includes(cRarity)) {
+              coverCardEntry = {
+                key: player.albumCoverCardKey,
+                spot: cSpot,
+                rarity: cRarity,
+                effectivePower: getEffectivePower(cSpot.power, cRarity)
+              };
+            }
+          }
+        }
+
+        const coverSlotHtml = coverCardEntry
+          ? `
+            <div class="mx-auto w-[250px] sm:w-[270px] rounded-2xl border-2 border-amber-300/80 bg-black/30 backdrop-blur-xs p-3 flex flex-col items-center gap-2 shadow-xl">
+              <div class="w-full flex items-center justify-between text-[11px] px-1">
+                <span class="font-bold text-amber-200">★ 封面鎮冊之寶</span>
+                <button
+                  type="button"
+                  onclick="openAlbumCoverPicker()"
+                  class="px-2 py-0.5 rounded-lg bg-amber-400/25 hover:bg-amber-400/40 text-amber-100 font-semibold transition cursor-pointer"
+                >
+                  更換卡片
+                </button>
+              </div>
+              <div
+                role="button"
+                tabindex="0"
+                onclick="openCardDetail('${escapeAttr(coverCardEntry.spot.id)}', '${coverCardEntry.rarity}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardDetail('${escapeAttr(coverCardEntry.spot.id)}', '${coverCardEntry.rarity}');}"
+                title="點擊放大檢視 ${escapeAttr(coverCardEntry.spot.name)}"
+                class="ygo-card-slot cursor-pointer hover:scale-[1.02] transition"
+              >
+                <div class="ygo-card-scaler scale-grid">
+                  ${renderYgoCardHtml(coverCardEntry.spot, coverCardEntry.rarity, { flippable: false, displayPower: coverCardEntry.effectivePower })}
+                </div>
+              </div>
+              <div class="w-full flex items-center justify-between text-[10px] text-emerald-100/85 px-1">
+                <span class="truncate">${escapeHtml(coverCardEntry.spot.name)}（${coverCardEntry.rarity}）</span>
+                <button
+                  type="button"
+                  onclick="clearAlbumCoverCard()"
+                  class="text-rose-200 hover:text-white underline shrink-0 ml-2 cursor-pointer"
+                >
+                  卸下展示
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <div
+              role="button"
+              tabindex="0"
+              onclick="openAlbumCoverPicker()"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAlbumCoverPicker();}"
+              class="mx-auto w-[236px] sm:w-[252px] h-[318px] rounded-2xl border-2 border-dashed border-amber-300/75 hover:border-amber-200 bg-black/25 hover:bg-black/35 transition cursor-pointer flex flex-col items-center justify-center p-5 text-center gap-2.5 shadow-inner group"
+            >
+              <div class="w-12 h-12 rounded-full bg-amber-400/20 group-hover:bg-amber-400/35 border border-amber-300/60 text-amber-200 flex items-center justify-center text-2xl font-black transition">
+                ＋
+              </div>
+              <div class="font-serif-tc font-bold text-base text-amber-200">
+                封面專屬展示格位
+              </div>
+              <p class="text-[11px] text-emerald-100/85 leading-relaxed">
+                點擊從已收集的卡片中挑選 1 張嵌於封面（不影響內頁原有格位）
+              </p>
+              <span class="mt-1 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-stone-950 shadow-xs">
+                選擇封面展示卡
+              </span>
+            </div>
+          `;
+
         stage.innerHTML = `
           <div class="rounded-3xl bg-gradient-to-br from-[#1b4332] via-[#1e6f5c] to-[#2c3e50] text-amber-50 p-7 sm:p-12 shadow-xl border border-amber-200/30 max-w-4xl mx-auto">
             <div class="border border-amber-300/40 rounded-2xl p-6 sm:p-10 text-center space-y-5 bg-black/15">
@@ -2646,7 +2726,12 @@
                 若同一景點擁有多種稀有度，集卡冊將自動呈現你所持有的<strong>最高等級</strong>遊戲王 5:7 卡面！
               </p>
 
-              <div class="grid grid-cols-3 gap-3 max-w-md mx-auto pt-2 text-center">
+              <!-- 封面中央專屬展示卡槽 -->
+              <div class="py-1">
+                ${coverSlotHtml}
+              </div>
+
+              <div class="grid grid-cols-3 gap-3 max-w-md mx-auto pt-1 text-center">
                 <div class="p-3 rounded-2xl bg-white/10">
                   <div class="text-[11px] text-amber-200/80">景點總數</div>
                   <div class="text-xl font-black text-white tabular-nums">${sortedSpots.length}</div>
@@ -2661,7 +2746,7 @@
                 </div>
               </div>
 
-              <div class="pt-3">
+              <div class="pt-2">
                 <button
                   id="btnOpenAlbumPages"
                   type="button"
@@ -3029,6 +3114,172 @@
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
+
+    let albumCoverPickerCat = "ALL";
+    let albumCoverPickerCity = "ALL";
+
+    window.setAlbumCoverCard = function(cardKey) {
+      if (!player.ownedCards[cardKey]) return;
+      player.albumCoverCardKey = cardKey;
+      savePlayerState(player);
+      closeCardModal();
+      renderAlbum();
+    };
+
+    window.clearAlbumCoverCard = function() {
+      player.albumCoverCardKey = null;
+      savePlayerState(player);
+      closeCardModal();
+      renderAlbum();
+    };
+
+    window.setAlbumCoverPickerCat = function(cat) {
+      albumCoverPickerCat = cat;
+      openAlbumCoverPicker();
+    };
+
+    window.setAlbumCoverPickerCity = function(city) {
+      albumCoverPickerCity = city;
+      openAlbumCoverPicker();
+    };
+
+    window.openAlbumCoverPicker = function() {
+      const ownedEntries = getOwnedCardEntries();
+      const modal = document.getElementById("cardModal");
+      const content = document.getElementById("cardModalContent");
+
+      if (ownedEntries.length === 0) {
+        content.innerHTML = `
+          <div class="py-10 text-center space-y-3">
+            <div class="text-3xl">📭</div>
+            <h3 class="font-serif-tc text-xl font-bold text-stone-900">尚未收集到任何卡片</h3>
+            <p class="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
+              你目前還沒有已持有的卡片，請先前往「抽卡台」抽卡，之後就能挑選一張珍藏卡片展示在集卡冊封面上囉！
+            </p>
+          </div>
+        `;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        return;
+      }
+
+      const ownedCities = Array.from(new Set(ownedEntries.map((e) => e.spot.city))).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+      if (albumCoverPickerCity !== "ALL" && !ownedCities.includes(albumCoverPickerCity)) {
+        albumCoverPickerCity = "ALL";
+      }
+
+      const filtered = ownedEntries.filter((e) => {
+        if (albumCoverPickerCat !== "ALL" && e.spot.category !== albumCoverPickerCat) return false;
+        if (albumCoverPickerCity !== "ALL" && e.spot.city !== albumCoverPickerCity) return false;
+        return true;
+      });
+
+      const catChipsHtml = ["ALL", ...CATEGORIES].map((cat) => {
+        const active = albumCoverPickerCat === cat;
+        return `
+          <button
+            type="button"
+            onclick="setAlbumCoverPickerCat('${escapeAttr(cat)}')"
+            class="px-2.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+              active
+                ? "bg-[#1e6f5c] text-white border-[#1e6f5c]"
+                : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-300"
+            }"
+          >
+            ${cat === "ALL" ? "全部分類" : escapeHtml(cat)}
+          </button>
+        `;
+      }).join("");
+
+      const cityOptionsHtml = `<option value="ALL">全部城市（${ownedCities.length}）</option>` +
+        ownedCities.map((c) => `<option value="${escapeAttr(c)}" ${albumCoverPickerCity === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+
+      const cardsHtml = filtered.length === 0
+        ? `<div class="col-span-full py-10 text-center text-xs text-stone-500 bg-stone-50 rounded-2xl border border-dashed border-stone-300">
+             此篩選條件下沒有符合的已收集卡片，請切換分類或城市。
+           </div>`
+        : filtered.map((entry) => {
+            const isCurrent = player.albumCoverCardKey === entry.key;
+            return `
+              <div
+                role="button"
+                tabindex="0"
+                onclick="setAlbumCoverCard('${escapeAttr(entry.key)}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setAlbumCoverCard('${escapeAttr(entry.key)}');}"
+                class="rounded-2xl p-2.5 border-2 transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                  isCurrent
+                    ? "border-amber-500 bg-amber-50/90 ring-2 ring-amber-300 shadow-sm"
+                    : "border-[#e4dccb] hover:border-[#1e6f5c] bg-[#faf7f0]"
+                }"
+              >
+                <div class="flex items-center justify-between gap-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black rarity-badge-${entry.rarity}">${entry.rarity}</span>
+                  <span class="text-[10px] font-mono text-stone-500">${escapeHtml(entry.spot.id)}</span>
+                </div>
+                <div class="font-serif-tc font-bold text-xs sm:text-sm text-stone-900 truncate" title="${escapeAttr(entry.spot.name)}">
+                  ${escapeHtml(entry.spot.name)}
+                </div>
+                <div class="text-[11px] text-stone-500 truncate">
+                  ${escapeHtml(entry.spot.city)} · ${escapeHtml(entry.spot.category)}
+                </div>
+                <div class="pt-1">
+                  <span class="block w-full text-center py-1 rounded-lg text-[11px] font-bold ${
+                    isCurrent ? "bg-amber-500 text-stone-950" : "bg-[#1e6f5c] text-white"
+                  }">
+                    ${isCurrent ? "★ 目前封面展示中" : "設為封面展示卡"}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      content.innerHTML = `
+        <div class="space-y-4 pr-2">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 mb-1">
+              集卡冊封面客製化
+            </span>
+            <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">
+              選擇封面專屬展示卡（已收集 ${ownedEntries.length} 張）
+            </h3>
+            <p class="text-xs text-stone-500 mt-0.5">
+              挑選一張你已收集到的卡片展示於封面中央；此設定僅作封面展示，<strong>不會影響該卡片在集卡冊內頁的原有位置</strong>。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap gap-1.5">${catChipsHtml}</div>
+            <select
+              onchange="setAlbumCoverPickerCity(this.value)"
+              class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs font-semibold text-stone-800"
+            >
+              ${cityOptionsHtml}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[52vh] overflow-y-auto pr-1">
+            ${cardsHtml}
+          </div>
+
+          ${
+            player.albumCoverCardKey
+              ? `<div class="pt-2 border-t border-stone-200 flex justify-end">
+                   <button
+                     type="button"
+                     onclick="clearAlbumCoverCard()"
+                     class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+                   >
+                     移除目前封面展示卡
+                   </button>
+                 </div>`
+              : ""
+          }
+        </div>
+      `;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
 
     function openImportModal() {
       document.getElementById("importFeedback").innerHTML = "";
@@ -4980,10 +5231,8 @@
 
       const clues = [
         `線索 ①【地理位置與分類】：這處地點位於「${regionHint}」，屬於七大分類中的【${answerSpot.category}】（${coastalOrMountain}）。`,
-        `線索 ②【行政區線索】：它座落於「${answerSpot.city}」的「${answerSpot.district || "市區"}」一帶。`,
-        `線索 ③【精確經緯度與戰力】：GPS 座標約在北緯 ${lat.toFixed(2)}°、東經 ${lng.toFixed(2)}°，卡片基礎戰力為 ${answerSpot.power}。`,
-        `線索 ④【名牌字數與筆劃暗示】：這處景點的全名共有「${Array.from(answerSpot.name).length} 個中文字」，首字為「${Array.from(answerSpot.name)[0]}」。`,
-        `線索 ⑤【旅記最終紀實】：${sanitizedDesc}`
+        `線索 ②【行政區線索】：它座落於「${answerSpot.district || "市區"}」一帶，GPS 座標約在北緯 ${lat.toFixed(2)}°、東經 ${lng.toFixed(2)}°。`,
+        `線索 ③【旅記最終紀實】：${sanitizedDesc}`
       ];
 
       // 建立 8 個候選選項（含正確答案 + 7 個干擾選項，優先挑選同分類或同城市增加推理樂趣）
@@ -5038,7 +5287,7 @@
     window.revealNextMysteryClue = function() {
       ensureMysteryReady();
       if (travelerState.mystery.result) return;
-      if (travelerState.mystery.revealedCount < 5) {
+      if (travelerState.mystery.revealedCount < 3) {
         travelerState.mystery.revealedCount += 1;
         renderTraveler();
       }
@@ -5696,10 +5945,10 @@
               <div>
                 <div class="flex items-center gap-2">
                   <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-900">模式四</span>
-                  <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">推理旅行（五道線索・一擊鎖定秘境）</h3>
+                  <h3 class="font-serif-tc text-lg sm:text-xl font-bold text-stone-900">推理旅行（三道線索・一擊鎖定秘境）</h3>
                 </div>
                 <p class="text-xs text-stone-500 mt-1">
-                  系統隨機選定一處臺灣景點並逐步釋出最多 5 條地理與特色線索。<strong>每題只有 1 次猜測機會</strong>，猜對即可直接獲得該地點的 <strong>UR 傳說卡</strong>（若已擁有該 UR 卡則改贈 50 金幣，每日限領一次）。
+                  系統隨機選定一處臺灣景點並逐步釋出最多 3 條地理與特色線索。<strong>每題只有 1 次猜測機會</strong>，猜對即可直接獲得該地點的 <strong>UR 傳說卡</strong>（若已擁有該 UR 卡則改贈 20 金幣，每日限領一次）。
                 </p>
               </div>
               <div class="flex items-center gap-2">
@@ -5721,14 +5970,14 @@
             <!-- Clues Section -->
             <div class="space-y-2.5">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-stone-700">已公開線索（${m.revealedCount} / 5 條）</span>
+                <span class="text-xs font-bold text-stone-700">已公開線索（${m.revealedCount} / 3 條）</span>
                 <button
                   type="button"
                   onclick="revealNextMysteryClue()"
-                  ${m.revealedCount >= 5 || Boolean(m.result) ? "disabled" : ""}
+                  ${m.revealedCount >= 3 || Boolean(m.result) ? "disabled" : ""}
                   class="px-4 py-1.5 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  💡 索取下一條線索（${m.revealedCount}/5）
+                  💡 索取下一條線索（${m.revealedCount}/3）
                 </button>
               </div>
 
