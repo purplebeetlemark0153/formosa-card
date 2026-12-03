@@ -167,8 +167,13 @@
       box-shadow: 0 0 14px rgba(226, 232, 240, 0.4), 0 16px 32px rgba(0, 0, 0, 0.7);
     }
     .ygo-rarity-UR {
-      border-color: #c084fc;
-      box-shadow: 0 0 22px rgba(168, 85, 247, 0.55), 0 0 36px rgba(216, 180, 254, 0.3), 0 16px 32px rgba(0, 0, 0, 0.75);
+      border-color: #fde047;
+      box-shadow:
+        0 0 18px rgba(250, 204, 21, 0.72),
+        0 0 36px rgba(245, 158, 11, 0.5),
+        0 0 56px rgba(217, 119, 6, 0.32),
+        0 16px 32px rgba(0, 0, 0, 0.75);
+      animation: ygoUrOuterHalo 4.5s ease-in-out infinite;
     }
 
     /* 稀有度光澤層 */
@@ -196,16 +201,70 @@
       animation: ygoSoftSweepSR 16s ease-in-out infinite;
     }
     .ygo-rarity-UR .ygo-foil-overlay {
-      background: linear-gradient(
-        125deg,
-        rgba(147, 51, 234, 0.26) 0%,
-        rgba(232, 121, 249, 0.24) 22%,
-        rgba(129, 140, 248, 0.20) 45%,
-        rgba(240, 171, 252, 0.26) 68%,
-        rgba(147, 51, 234, 0.26) 100%
-      );
-      background-size: 320% 320%;
-      animation: ygoSoftHoloUR 12s ease-in-out infinite;
+      background:
+        radial-gradient(circle at var(--ur-mx, 50%) var(--ur-my, 50%), rgba(255, 255, 255, 0.44) 0%, rgba(253, 224, 71, 0.24) 24%, transparent 58%),
+        repeating-linear-gradient(65deg, rgba(255, 255, 255, 0.08) 0px, rgba(255, 255, 255, 0.08) 8px, transparent 8px, transparent 22px),
+        linear-gradient(118deg, transparent 26%, rgba(255, 255, 255, 0.34) 48%, rgba(254, 240, 138, 0.38) 50%, rgba(255, 255, 255, 0.34) 52%, transparent 74%),
+        linear-gradient(
+          125deg,
+          rgba(255, 94, 142, 0.28) 0%,
+          rgba(251, 191, 36, 0.28) 18%,
+          rgba(52, 211, 153, 0.28) 36%,
+          rgba(56, 189, 248, 0.30) 54%,
+          rgba(168, 85, 247, 0.30) 72%,
+          rgba(244, 114, 182, 0.28) 90%,
+          rgba(255, 94, 142, 0.28) 100%
+        ),
+        linear-gradient(
+          -55deg,
+          rgba(56, 189, 248, 0.24) 0%,
+          rgba(192, 132, 252, 0.26) 25%,
+          rgba(253, 224, 71, 0.24) 50%,
+          rgba(45, 212, 191, 0.26) 75%,
+          rgba(56, 189, 248, 0.24) 100%
+        );
+      background-size: 100% 100%, 100% 100%, 280% 280%, 340% 340%, 340% 340%;
+      animation: ygoDualAuroraUR 9s ease-in-out infinite;
+    }
+    .ygo-rarity-UR .ygo-foil-overlay::before,
+    .ygo-rarity-UR .ygo-foil-overlay::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    /* 四角星芒閃爍層 */
+    .ygo-rarity-UR .ygo-foil-overlay::before {
+      background-image:
+        radial-gradient(ellipse 14px 1.8px at 18% 22%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%),
+        radial-gradient(ellipse 1.8px 14px at 18% 22%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%),
+        radial-gradient(ellipse 18px 2px at 82% 28%, #ffffff 0%, rgba(254, 240, 138, 0.9) 35%, transparent 75%),
+        radial-gradient(ellipse 2px 18px at 82% 28%, #ffffff 0%, rgba(254, 240, 138, 0.9) 35%, transparent 75%),
+        radial-gradient(ellipse 15px 1.8px at 26% 76%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%),
+        radial-gradient(ellipse 1.8px 15px at 26% 76%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%),
+        radial-gradient(ellipse 16px 2px at 78% 74%, #ffffff 0%, rgba(254, 240, 138, 0.9) 35%, transparent 75%),
+        radial-gradient(ellipse 2px 16px at 78% 74%, #ffffff 0%, rgba(254, 240, 138, 0.9) 35%, transparent 75%),
+        radial-gradient(ellipse 12px 1.6px at 52% 16%, #ffffff 0%, rgba(255, 255, 255, 0.8) 35%, transparent 75%),
+        radial-gradient(ellipse 1.6px 12px at 52% 16%, #ffffff 0%, rgba(255, 255, 255, 0.8) 35%, transparent 75%);
+      animation: ygoUrStarTwinkleA 3.6s ease-in-out infinite;
+    }
+    .ygo-rarity-UR .ygo-foil-overlay::after {
+      background-image:
+        radial-gradient(ellipse 16px 2px at 34% 40%, #ffffff 0%, rgba(254, 240, 138, 0.9) 35%, transparent 75%),
+        radial-gradient(ellipse 2px 16px at 34% 40%, #ffffff 0%, rgba(254, 240, 138, 0.9) 35%, transparent 75%),
+        radial-gradient(ellipse 13px 1.6px at 68% 48%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%),
+        radial-gradient(ellipse 1.6px 13px at 68% 48%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%),
+        radial-gradient(ellipse 17px 2px at 14% 55%, #ffffff 0%, rgba(254, 240, 138, 0.88) 35%, transparent 75%),
+        radial-gradient(ellipse 2px 17px at 14% 55%, #ffffff 0%, rgba(254, 240, 138, 0.88) 35%, transparent 75%),
+        radial-gradient(ellipse 14px 1.8px at 86% 58%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%),
+        radial-gradient(ellipse 1.8px 14px at 86% 58%, #ffffff 0%, rgba(254, 240, 138, 0.85) 35%, transparent 75%);
+      animation: ygoUrStarTwinkleB 4.4s ease-in-out infinite;
+    }
+    /* UR 卡 3D 傾斜反光支援 */
+    .ygo-card-scene:has(.ygo-rarity-UR) .ygo-card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out;
+      will-change: transform;
     }
 
     @keyframes ygoSoftSweepR {
@@ -222,6 +281,44 @@
       0% { background-position: 0% 20%; opacity: 0.72; }
       50% { background-position: 100% 80%; opacity: 1; }
       100% { background-position: 0% 20%; opacity: 0.72; }
+    }
+    @keyframes ygoDualAuroraUR {
+      0% {
+        background-position: 0 0, 0 0, 160% 160%, 0% 20%, 100% 80%;
+        opacity: 0.85;
+      }
+      50% {
+        background-position: 0 0, 0 0, -60% -60%, 100% 80%, 0% 20%;
+        opacity: 1;
+      }
+      100% {
+        background-position: 0 0, 0 0, 160% 160%, 0% 20%, 100% 80%;
+        opacity: 0.85;
+      }
+    }
+    @keyframes ygoUrOuterHalo {
+      0%, 100% {
+        box-shadow:
+          0 0 16px rgba(250, 204, 21, 0.65),
+          0 0 32px rgba(245, 158, 11, 0.45),
+          0 0 50px rgba(217, 119, 6, 0.25),
+          0 16px 32px rgba(0, 0, 0, 0.75);
+      }
+      50% {
+        box-shadow:
+          0 0 24px rgba(254, 240, 138, 0.92),
+          0 0 46px rgba(250, 204, 21, 0.7),
+          0 0 70px rgba(245, 158, 11, 0.48),
+          0 16px 32px rgba(0, 0, 0, 0.75);
+      }
+    }
+    @keyframes ygoUrStarTwinkleA {
+      0%, 100% { opacity: 0.15; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    @keyframes ygoUrStarTwinkleB {
+      0%, 100% { opacity: 0.95; transform: scale(1.06); }
+      50% { opacity: 0.12; transform: scale(0.84); }
     }
     @keyframes ygoUrTextGentle {
       0% { background-position: 0% 50%; }
@@ -376,8 +473,8 @@
       outline-color: rgba(255, 255, 255, 0.65);
     }
     .ygo-rarity-UR .ygo-art-frame {
-      border-color: #c084fc;
-      outline-color: rgba(232, 121, 249, 0.6);
+      border-color: #fde047;
+      outline-color: rgba(254, 240, 138, 0.75);
     }
     .ygo-art-frame img,
     .ygo-art-frame svg {
@@ -6442,6 +6539,57 @@
         );
       }
     }
+
+    /* ================= UR 卡滑鼠移動 3D 傾斜反光 ================= */
+    (function initUrCard3DTilt() {
+      let activeUrFront = null;
+
+      function resetUrTilt(frontEl) {
+        if (!frontEl) return;
+        const card3d = frontEl.closest(".ygo-card-3d");
+        if (card3d) {
+          card3d.style.transform = "";
+        }
+        frontEl.style.removeProperty("--ur-mx");
+        frontEl.style.removeProperty("--ur-my");
+      }
+
+      document.addEventListener("pointermove", (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        const urFront = target ? target.closest(".ygo-rarity-UR") : null;
+
+        if (activeUrFront && activeUrFront !== urFront) {
+          resetUrTilt(activeUrFront);
+          activeUrFront = null;
+        }
+
+        if (!urFront) return;
+        activeUrFront = urFront;
+
+        const rect = urFront.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+
+        const rotateY = (px - 0.5) * 24;
+        const rotateX = (0.5 - py) * 24;
+
+        const card3d = urFront.closest(".ygo-card-3d");
+        if (card3d) {
+          card3d.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+        }
+        urFront.style.setProperty("--ur-mx", `${(px * 100).toFixed(1)}%`);
+        urFront.style.setProperty("--ur-my", `${(py * 100).toFixed(1)}%`);
+      });
+
+      document.addEventListener("pointerleave", () => {
+        if (activeUrFront) {
+          resetUrTilt(activeUrFront);
+          activeUrFront = null;
+        }
+      });
+    })();
 
     bootstrapApp();
   </script>
