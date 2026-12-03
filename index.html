@@ -1297,7 +1297,7 @@
       CARDS: "tw_gacha_custom_cards_v1"
     };
 
-    const CARDS_JSON_URL = "https://raw.githubusercontent.com/purplebeetlemark0153/formosa-card/main/taiwan-cards.json";
+    const CARDS_JSON_URL = "./taiwan-cards.json";
 
     const INITIAL_SPOTS = [
       { id: "TW-001", name: "國立故宮博物院", category: "博物展館", coordinates: { lat: 25.1023, lng: 121.5485 }, city: "臺北市", district: "士林區", power: 940, image: "", description: "典藏中華歷代文物瑰寶的國際級博物館，依山傍水而建。" },
@@ -1468,15 +1468,28 @@
       }
     }
 
-    function applyImportedSpots(nextSpots, banner = null) {
+    function applyImportedSpots(nextSpots, bannerMsg = null) {
       if (!Array.isArray(nextSpots) || nextSpots.length === 0) return;
 
       spots = nextSpots.map((item, idx) => normalizeSpot(item, idx));
       saveSpotsDataset(spots);
+
+      const validSpotIds = new Set(spots.map((s) => s.id));
+      if (player.albumCoverCardKey) {
+        const [coverSpotId] = String(player.albumCoverCardKey).split("__");
+        if (!validSpotIds.has(coverSpotId)) {
+          player.albumCoverCardKey = null;
+          savePlayerState(player);
+        }
+      }
+
       initLibraryFilters();
+      syncCollectorProgress(false);
       renderAll();
 
-      if (banner) showBanner(banner);
+      if (bannerMsg) {
+        showBanner(bannerMsg);
+      }
     }
 
     let spots = loadSpotsDataset();
@@ -1532,6 +1545,16 @@
         </div>
       `;
     }
+
+    window.handleCardImageError = function(imgEl, category) {
+      if (!imgEl || !imgEl.parentNode) return;
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = getFallbackArtSvg(category).trim();
+      const svgEl = wrapper.firstElementChild;
+      if (svgEl) {
+        imgEl.replaceWith(svgEl);
+      }
+    };
 
     function getFallbackArtSvg(category) {
       const safeCat = escapeHtml(category || "台灣景點");
@@ -1591,7 +1614,7 @@
       const fallbackSvg = getFallbackArtSvg(safeCat);
 
       const artHtml = spot.image
-        ? `<img src="${escapeAttr(spot.image)}" alt="${escapeAttr(spot.name)}" loading="lazy" onerror="this.outerHTML=${JSON.stringify(fallbackSvg)}" />`
+        ? `<img src="${escapeAttr(spot.image)}" alt="${escapeAttr(spot.name)}" loading="lazy" onerror="handleCardImageError(this, '${escapeAttr(safeCat)}')" />`
         : fallbackSvg;
 
       const idAttr = sceneId ? `id="${escapeAttr(sceneId)}"` : "";
@@ -3302,19 +3325,45 @@
       }
 
       const base = createDefaultPlayerState();
-      player = {
+
+      const normalizedTitles = {};
+      if (Array.isArray(rawPlayer.unlockedTitles)) {
+        rawPlayer.unlockedTitles.forEach((id) => {
+          if (typeof id === "string" && id) {
+            normalizedTitles[id] = { unlockedAt: new Date().toISOString() };
+          }
+        });
+      } else if (rawPlayer.unlockedTitles && typeof rawPlayer.unlockedTitles === "object") {
+        Object.entries(rawPlayer.unlockedTitles).forEach(([id, val]) => {
+          if (val) {
+            normalizedTitles[id] = typeof val === "object" ? { ...val } : { unlockedAt: new Date().toISOString() };
+          }
+        });
+      }
+
+      const rawRewards = rawPlayer.claimedRewards || rawPlayer.claimedAchievements;
+      const normalizedRewards = rawRewards && typeof rawRewards === "object" && !Array.isArray(rawRewards)
+        ? { ...rawRewards }
+        : {};
+
+      Object.assign(player, {
         ...base,
         ...rawPlayer,
         coins: Number.isFinite(Number(rawPlayer.coins)) ? Math.max(0, Math.floor(Number(rawPlayer.coins))) : base.coins,
-        ownedCards: rawPlayer.ownedCards && typeof rawPlayer.ownedCards === "object" ? { ...rawPlayer.ownedCards } : {},
-        unlockedTitles: Array.isArray(rawPlayer.unlockedTitles) ? Array.from(new Set(rawPlayer.unlockedTitles)) : [...base.unlockedTitles],
-        claimedAchievements: rawPlayer.claimedAchievements && typeof rawPlayer.claimedAchievements === "object" ? { ...rawPlayer.claimedAchievements } : {},
-        yushanClaimedMilestones: rawPlayer.yushanClaimedMilestones && typeof rawPlayer.yushanClaimedMilestones === "object" ? { ...rawPlayer.yushanClaimedMilestones } : {},
+        ownedCards: rawPlayer.ownedCards && typeof rawPlayer.ownedCards === "object" && !Array.isArray(rawPlayer.ownedCards)
+          ? { ...rawPlayer.ownedCards }
+          : {},
+        dismantleHistory: Array.isArray(rawPlayer.dismantleHistory) ? [...rawPlayer.dismantleHistory] : [],
+        unlockedTitles: normalizedTitles,
+        claimedRewards: normalizedRewards,
+        yushanClaimedMilestones: rawPlayer.yushanClaimedMilestones && typeof rawPlayer.yushanClaimedMilestones === "object"
+          ? { ...rawPlayer.yushanClaimedMilestones }
+          : {},
         albumCoverCardKey: rawPlayer.albumCoverCardKey || null
-      };
+      });
 
-      if (player.equippedTitle && !player.unlockedTitles.includes(player.equippedTitle)) {
-        player.equippedTitle = player.unlockedTitles[0] || null;
+      if (player.equippedTitleId && !player.unlockedTitles[player.equippedTitleId]) {
+        player.equippedTitleId = Object.keys(player.unlockedTitles)[0] || null;
       }
 
       savePlayerState(player);
@@ -4671,7 +4720,11 @@
         req3: null, // { type: 'shortest' | 'longest', label }
         selectedKeys: [],
         lastResult: null,
-        keyword: ""
+        keyword: "",
+        filterCity: "ALL",
+        filterCategory: "ALL",
+        filterRarity: "ALL",
+        onlyMatchReq: false
       },
       mystery: {
         answerSpot: null,
@@ -5110,8 +5163,8 @@
       const req2 = pickReq(req1.key);
       const isShortest = rng() < 0.5;
       const req3 = isShortest
-        ? { type: "shortest", label: "起點到終點直線距離「越短越好」（目標 ≤ 100 公里，最緊湊路線）" }
-        : { type: "longest", label: "起點到終點直線距離「越長越好」（目標 ≥ 220 公里，跨島長征路線）" };
+        ? { type: "shortest", label: "四站總里程數「越短越好」（目標 ≤ 150 公里，三段路程總和最緊湊路線）" }
+        : { type: "longest", label: "四站總里程數「越長越好」（目標 ≥ 450 公里，三段路程總和跨島長征）" };
 
       travelerState.routePlan.dateStr = today;
       travelerState.routePlan.req1 = req1;
@@ -5175,7 +5228,7 @@
       const pass1 = checkSingleReq(plan.req1);
       const pass2 = checkSingleReq(plan.req2);
 
-      // 依序計算 4 站總里程與起點到終點直線距離
+      // 依序計算 4 站三段連續路程總里程數（卡1→卡2 + 卡2→卡3 + 卡3→卡4）
       const leg1 = calcGeoDistanceKm(chosen[0].spot.coordinates, chosen[1].spot.coordinates);
       const leg2 = calcGeoDistanceKm(chosen[1].spot.coordinates, chosen[2].spot.coordinates);
       const leg3 = calcGeoDistanceKm(chosen[2].spot.coordinates, chosen[3].spot.coordinates);
@@ -5183,8 +5236,8 @@
       const directSpanKm = calcGeoDistanceKm(chosen[0].spot.coordinates, chosen[3].spot.coordinates);
 
       const pass3 = plan.req3.type === "shortest"
-        ? directSpanKm <= 100 && totalRouteKm <= 160
-        : directSpanKm >= 220;
+        ? totalRouteKm <= 150
+        : totalRouteKm >= 450;
 
       const allPassed = pass1 && pass2 && pass3;
       const today = getTodayDateString();
@@ -5773,16 +5826,37 @@
         `;
       }).join("");
 
+      const cityOptions = Array.from(new Set(ownedEntries.map((e) => e.spot.city).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, "zh-Hant"));
+
+      const matchesReq1Or2 = (spot) => {
+        const m1 = plan.req1.type === "city"
+          ? spotMatchesCityAliases(spot.city, [plan.req1.value])
+          : spot.category === plan.req1.value;
+        const m2 = plan.req2.type === "city"
+          ? spotMatchesCityAliases(spot.city, [plan.req2.value])
+          : spot.category === plan.req2.value;
+        return m1 || m2;
+      };
+
+      const filteredRouteHand = ownedEntries.filter((e) => {
+        if (!matchesCardKeyword(e.spot, plan.keyword)) return false;
+        if (plan.filterCity !== "ALL" && e.spot.city !== plan.filterCity) return false;
+        if (plan.filterCategory !== "ALL" && e.spot.category !== plan.filterCategory) return false;
+        if (plan.filterRarity !== "ALL" && e.rarity !== plan.filterRarity) return false;
+        if (plan.onlyMatchReq && !matchesReq1Or2(e.spot)) return false;
+        return true;
+      });
+
       const res = plan.lastResult;
       const handGridHtml = ownedEntries.length === 0
         ? `<div class="col-span-full py-10 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-sm">
              你目前尚未持有任何卡片，請先前往「抽卡台」抽卡後再來規劃旅程！
            </div>`
         : (() => {
-            const filteredRouteHand = ownedEntries.filter((e) => matchesCardKeyword(e.spot, plan.keyword));
             if (filteredRouteHand.length === 0) {
               return `<div class="col-span-full py-8 text-center text-stone-500 bg-stone-50 border border-dashed border-stone-300 rounded-2xl text-xs">
-                找不到符合搜尋條件的手牌，請調整關鍵字。
+                找不到符合目前篩選條件的手牌，請調整篩選器或關鍵字。
               </div>`;
             }
             return filteredRouteHand.map((entry) => {
@@ -5849,7 +5923,7 @@
                 <div class="text-xs sm:text-sm font-black text-stone-900 mt-0.5">${escapeHtml(plan.req2.label)}</div>
               </div>
               <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-300">
-                <div class="text-[11px] font-bold text-sky-800">條件 ③（起終點距離）</div>
+                <div class="text-[11px] font-bold text-sky-800">條件 ③（三段路程總里程數）</div>
                 <div class="text-xs sm:text-sm font-black text-stone-900 mt-0.5">${escapeHtml(plan.req3.label)}</div>
               </div>
             </div>
@@ -5889,7 +5963,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-bold">
                       <div class="${res.pass1 ? "text-emerald-700" : "text-rose-700"}">${res.pass1 ? "✓" : "✕"} 條件 ①：${escapeHtml(plan.req1.label)}</div>
                       <div class="${res.pass2 ? "text-emerald-700" : "text-rose-700"}">${res.pass2 ? "✓" : "✕"} 條件 ②：${escapeHtml(plan.req2.label)}</div>
-                      <div class="${res.pass3 ? "text-emerald-700" : "text-rose-700"}">${res.pass3 ? "✓" : "✕"} 條件 ③：起終點直線 ${res.directSpanKm} km（總里程 ${res.totalRouteKm} km）</div>
+                      <div class="${res.pass3 ? "text-emerald-700" : "text-rose-700"}">${res.pass3 ? "✓" : "✕"} 條件 ③：三段總里程 ${res.totalRouteKm} km（${res.leg1} + ${res.leg2} + ${res.leg3} km）</div>
                     </div>
                     ${
                       res.coinEarned > 0
@@ -5903,14 +5977,62 @@
 
           <div class="bg-[#fffdf9] border border-[#e4dccb] rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">選擇手牌安排四站順序（共持有 ${ownedEntries.length} 張）</h4>
-              <input
-                type="search"
-                value="${escapeAttr(plan.keyword)}"
-                oninput="travelerState.routePlan.keyword = this.value; renderTraveler();"
-                placeholder="搜尋名稱或編號..."
-                class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]"
-              />
+              <h4 class="font-serif-tc font-bold text-base sm:text-lg text-stone-900">
+                選擇手牌安排四站順序（篩選結果 ${filteredRouteHand.length} / 共持有 ${ownedEntries.length} 張）
+              </h4>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    ${plan.onlyMatchReq ? "checked" : ""}
+                    onchange="travelerState.routePlan.onlyMatchReq = this.checked; renderTraveler();"
+                    class="accent-[#1e6f5c]"
+                  />
+                  <span>僅看符合條件①/②</span>
+                </label>
+
+                <select
+                  onchange="travelerState.routePlan.filterCity = this.value; renderTraveler();"
+                  class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]"
+                >
+                  <option value="ALL" ${plan.filterCity === "ALL" ? "selected" : ""}>全部縣市</option>
+                  ${cityOptions.map((c) => `<option value="${escapeAttr(c)}" ${plan.filterCity === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                </select>
+
+                <select
+                  onchange="travelerState.routePlan.filterCategory = this.value; renderTraveler();"
+                  class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]"
+                >
+                  <option value="ALL" ${plan.filterCategory === "ALL" ? "selected" : ""}>全部分類</option>
+                  ${CATEGORIES.map((cat) => `<option value="${escapeAttr(cat)}" ${plan.filterCategory === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}
+                </select>
+
+                <select
+                  onchange="travelerState.routePlan.filterRarity = this.value; renderTraveler();"
+                  class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]"
+                >
+                  <option value="ALL" ${plan.filterRarity === "ALL" ? "selected" : ""}>全部稀有度</option>
+                  ${RARITY_ORDER.map((r) => `<option value="${r}" ${plan.filterRarity === r ? "selected" : ""}>${r}</option>`).join("")}
+                </select>
+
+                <input
+                  type="search"
+                  value="${escapeAttr(plan.keyword)}"
+                  oninput="travelerState.routePlan.keyword = this.value; renderTraveler();"
+                  placeholder="搜尋名稱或編號..."
+                  class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#1e6f5c]"
+                />
+
+                ${
+                  plan.filterCity !== "ALL" || plan.filterCategory !== "ALL" || plan.filterRarity !== "ALL" || plan.onlyMatchReq || plan.keyword
+                    ? `<button
+                         type="button"
+                         onclick="travelerState.routePlan.filterCity='ALL'; travelerState.routePlan.filterCategory='ALL'; travelerState.routePlan.filterRarity='ALL'; travelerState.routePlan.onlyMatchReq=false; travelerState.routePlan.keyword=''; renderTraveler();"
+                         class="px-2.5 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold cursor-pointer"
+                       >清除篩選</button>`
+                    : ""
+                }
+              </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-[380px] overflow-y-auto pr-1">
               ${handGridHtml}
@@ -6308,14 +6430,16 @@
 
       const externalResult = await fetchExternalCardsJson();
       if (externalResult.ok) {
-  applyImportedSpots(externalResult.spots, null);
-      } else {
-        console.error("外部景點 JSON 載入失敗：", externalResult.reason);
-        showBanner({
-          type: "warn",
-          title: "景點資料載入失敗",
-          text: `無法載入 taiwan-cards.json：${externalResult.reason || "未知錯誤"}。目前暫時使用內建資料。`
-        });
+        applyImportedSpots(
+          externalResult.spots,
+          loginBannerMessage
+            ? null
+            : {
+                type: "daily",
+                title: "已自動載入外部景點卡池",
+                text: `成功從 taiwan-cards.json 載入 ${externalResult.spots.length} 筆臺灣景點資料。`
+              }
+        );
       }
     }
 
