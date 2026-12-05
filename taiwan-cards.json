@@ -13524,33 +13524,33 @@
     "description": "臺灣的公眾場域。"
   },
 {
-    "id": "TW-967",
-    "name": "九份",
-    "category": "文創景點",
-    "coordinates": {
-      "lat": 25.10984,
-      "lng": 121.84522
-    },
-    "city": "新北市",
-    "district": "瑞芳區",
-    "power": 88,
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Jiufen%20Old%20Street%20at%20night.jpg?width=640",
-    "description": "位於新北市瑞芳區的山城聚落，以階梯巷弄、茶樓與懷舊風情聞名。"
+  "id": "TW-967",
+  "name": "九份",
+  "category": "文創景點",
+  "coordinates": {
+    "lat": 25.10984,
+    "lng": 121.84522
   },
-  {
-    "id": "TW-968",
-    "name": "女王頭",
-    "category": "自然景觀",
-    "coordinates": {
-      "lat": 25.20545,
-      "lng": 121.69062
-    },
-    "city": "新北市",
-    "district": "萬里區",
-    "power": 85,
-    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Queen%27s%20Head%2C%20Yehliu.jpg?width=640",
-    "description": "位於新北市萬里區野柳地質公園的蕈狀岩地標，因風化與海蝕形成獨特輪廓。"
+  "city": "新北市",
+  "district": "瑞芳區",
+  "power": 88,
+  "image": "https://commons.wikimedia.org/wiki/Special:FilePath/2019-09-20%20Jiufen%20Old%20Street.jpg?width=640",
+  "description": "位於新北市瑞芳區的山城聚落，以階梯巷弄、茶樓與懷舊風情聞名。"
+},
+{
+  "id": "TW-968",
+  "name": "女王頭",
+  "category": "自然景觀",
+  "coordinates": {
+    "lat": 25.20545,
+    "lng": 121.69062
   },
+  "city": "新北市",
+  "district": "萬里區",
+  "power": 85,
+  "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Queens%20Head%20Rock%20Yeliu%20North%20Coast%20Taiwan.jpg?width=640",
+  "description": "位於新北市萬里區野柳地質公園的蕈狀岩地標，因風化與海蝕形成獨特輪廓。"
+},
   {
     "id": "TW-969",
     "name": "漢神巨蛋",
